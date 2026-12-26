@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Cuál puente? El mejor puente para cruzar ahorita</title>
+<meta name="description" content="El mejor puente para cruzar entre Juárez y El Paso ahorita, con los tiempos de espera de CBP. Which bridge to take between Juárez and El Paso right now.">
+<meta property="og:title" content="¿Cuál puente?">
+<meta property="og:description" content="El mejor puente para cruzar entre Juárez y El Paso, ahorita.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cualpuente.com/">
+<meta name="theme-color" content="#bfe8d2">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sofia-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <a class="mark" href="./" aria-label="¿Cuál puente?">¿cuál puente?</a>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" aria-pressed="true">Español</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="direction" role="group" data-label="direction">
+      <button type="button" data-dir="north" aria-pressed="true"></button>
+      <button type="button" data-dir="south" aria-pressed="false"></button>
+    </div>
+
+    <section class="answer" aria-live="polite" aria-atomic="true">
+      <p class="lead" id="lead"></p>
+      <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
+      <p class="wait" id="wait"></p>
+      <p class="also" id="also"></p>
+      <p class="fresh" id="fresh"></p>
+    </section>
+
+    <section class="river" id="river">
+      <ol class="spans" id="spans"></ol>
+      <div class="water">
+        <canvas id="flow" aria-hidden="true"></canvas>
+        <span class="bank bank-north">El Paso</span>
+        <span class="bank bank-south">Juárez</span>
+      </div>
+    </section>
+
+    <section class="choices" id="choices">
+      <fieldset class="chips" id="modes">
+        <legend id="modes-legend"></legend>
+        <div class="chip-row" id="mode-row"></div>
+      </fieldset>
+      <fieldset class="chips" id="origins">
+        <legend id="origins-legend"></legend>
+        <div class="chip-row" id="origin-row"></div>
+        <p class="hint" id="origin-hint"></p>
+      </fieldset>
+    </section>
+
+    <details class="all" id="all">
+      <summary id="all-summary"></summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="all-head"></tr></thead>
+          <tbody id="all-body"></tbody>
+        </table>
+      </div>
+    </details>
+  </main>
+
+  <footer class="foot">
+    <p id="foot-source"></p>
+    <p id="foot-note"></p>
+  </footer>
+
+</div>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

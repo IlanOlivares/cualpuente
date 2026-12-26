@@ -1,0 +1,126 @@
+// Pure decision logic. No DOM, so it can be tested with Node.
+
+// West to east, the way the river runs through town.
+export const BRIDGES = [
+  { id: 'santa-teresa', lat: 31.7838, lng: -106.6793,
+    name: { es: 'Santa Teresa', en: 'Santa Teresa' },
+    full: { es: 'San Jerónimo – Santa Teresa', en: 'Santa Teresa – San Jerónimo' } },
+  { id: 'pdn', lat: 31.7478, lng: -106.4872,
+    name: { es: 'Santa Fe', en: 'Paso del Norte' },
+    full: { es: 'Paso del Norte (Santa Fe)', en: 'Paso del Norte (Santa Fe Street)' } },
+  { id: 'stanton', lat: 31.7472, lng: -106.4823,
+    name: { es: 'Stanton', en: 'Stanton' },
+    full: { es: 'Stanton (Lerdo)', en: 'Stanton Street' } },
+  { id: 'bota', lat: 31.7598, lng: -106.4513,
+    name: { es: 'Libre', en: 'BOTA' },
+    full: { es: 'Puente Libre (Córdova – Américas)', en: 'Bridge of the Americas' } },
+  { id: 'zaragoza', lat: 31.6721, lng: -106.3357,
+    name: { es: 'Zaragoza', en: 'Zaragoza' },
+    full: { es: 'Zaragoza – Ysleta', en: 'Ysleta – Zaragoza' } },
+];
+
+// Starting areas in Juárez for the trip north.
+export const ORIGINS = [
+  { id: 'centro', lat: 31.7380, lng: -106.4870, name: { es: 'Centro', en: 'Centro' } },
+  { id: 'pronaf', lat: 31.7445, lng: -106.4475, name: { es: 'Pronaf', en: 'Pronaf' } },
+  { id: 'misiones', lat: 31.6935, lng: -106.4245, name: { es: 'Misiones', en: 'Misiones' } },
+  { id: 'oriente', lat: 31.6550, lng: -106.3600, name: { es: 'Oriente', en: 'East side' } },
+];
+
+export const MODES = ['car', 'ready', 'sentri', 'walk'];
+
+export function laneFor(bridge, mode) {
+  if (!bridge) return { state: 'na' };
+  const l = bridge.lanes || {};
+  if (mode === 'walk') {
+    if (l.walk && l.walk.state === 'open') return l.walk;
+    if (l.walkReady && l.walkReady.state === 'open') return l.walkReady;
+    return l.walk || { state: 'na' };
+  }
+  return l[mode] || { state: 'na' };
+}
+
+// Rough city drive: straight-line distance, stretched for streets, at 32 km/h.
+export function driveMinutes(from, to) {
+  if (!from) return 0;
+  const rad = Math.PI / 180;
+  const dLat = (to.lat - from.lat) * rad;
+  const dLng = (to.lng - from.lng) * rad;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(from.lat * rad) * Math.cos(to.lat * rad) * Math.sin(dLng / 2) ** 2;
+  const km = 6371 * 2 * Math.asin(Math.sqrt(a));
+  return Math.round((km * 1.3 / 32) * 60);
+}
+
+// With no starting point we still should not send someone 25 km out of town
+// to save a minute, so far-off bridges carry a small handicap in the ranking.
+const MIDDLE_OF_JUAREZ = { lat: 31.70, lng: -106.43 };
+
+// Every bridge with its wait for this lane, best first. Bridges without an
+// open lane keep their west-to-east order at the end.
+export function rank(data, mode, origin) {
+  const rows = BRIDGES.map((b, order) => {
+    const lane = laneFor(data && data.bridges ? data.bridges[b.id] : null, mode);
+    const open = lane.state === 'open';
+    const drive = origin ? driveMinutes(origin, b) : 0;
+    const handicap = origin ? drive : driveMinutes(MIDDLE_OF_JUAREZ, b) * 0.5;
+    return {
+      id: b.id, order, state: lane.state,
+      min: open ? lane.min : null,
+      lanesOpen: open ? lane.open : null,
+      at: open ? lane.at : null,
+      drive,
+      total: open ? lane.min + drive : null,
+      score: open ? lane.min + handicap : null,
+    };
+  });
+  return rows.sort((a, b) => {
+    if (a.score === null && b.score === null) return a.order - b.order;
+    if (a.score === null) return 1;
+    if (b.score === null) return -1;
+    return a.score - b.score || a.order - b.order;
+  });
+}
+
+export function verdict(ranked) {
+  const open = ranked.filter((r) => r.total !== null);
+  if (!open.length) return null;
+  const best = open[0];
+  const next = open[1] || null;
+  return { best, next, diff: next ? next.total - best.total : null };
+}
+
+// Colour follows the answer: green when the line is short, through amber,
+// to a hot red-magenta when it is long.
+const HUE_STOPS = [[0, 165], [15, 150], [35, 95], [55, 62], [80, 28], [120, 2]];
+export function hueFor(minutes) {
+  if (minutes === null || minutes === undefined) return 250;
+  const m = Math.max(0, Math.min(120, minutes));
+  for (let i = 1; i < HUE_STOPS.length; i++) {
+    const [m0, h0] = HUE_STOPS[i - 1];
+    const [m1, h1] = HUE_STOPS[i];
+    if (m <= m1) return h0 + ((m - m0) / (m1 - m0)) * (h1 - h0);
+  }
+  return 2;
+}
+export function severity(minutes) {
+  if (minutes === null || minutes === undefined) return 0;
+  return Math.max(0, Math.min(1, minutes / 90));
+}
+
+// Sun's elevation in degrees. Good to about a degree, which is plenty to
+// tell day from night.
+export function sunElevation(date, lat = 31.76, lng = -106.49) {
+  const rad = Math.PI / 180;
+  const d = (date.getTime() - 946728000000) / 86400000;
+  const g = (357.529 + 0.98560028 * d) * rad;
+  const q = 280.459 + 0.98564736 * d;
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  const e = (23.439 - 0.00000036 * d) * rad;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmst = 18.697374558 + 24.06570982441908 * d;
+  const ha = ((gmst * 15 + lng) * rad) - ra;
+  return Math.asin(Math.sin(lat * rad) * Math.sin(dec) +
+    Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
+}
