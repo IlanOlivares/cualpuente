@@ -9,23 +9,19 @@
 <meta property="og:description" content="El mejor puente para cruzar de Juárez a El Paso, ahorita.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cualpuente.com/">
-<meta name="theme-color" content="#2b2a5e">
+<meta name="theme-color" content="#191b46">
+<meta name="apple-mobile-web-app-title" content="¿Cuál puente?">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
 
-<div class="sky" aria-hidden="true">
-  <div class="stars"></div>
-  <div class="sun"></div>
-  <svg class="ridge" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice">
-    <path class="ridge-far" d="M0 110 L60 92 L120 104 L190 60 L250 88 L320 50 L390 84 L470 40 L540 78 L610 58 L690 96 L770 64 L850 92 L930 70 L1010 100 L1090 78 L1200 104 L1200 320 L0 320 Z"/>
-    <path class="ridge-near" d="M0 150 L80 126 L160 142 L240 112 L330 138 L410 120 L500 150 L590 124 L680 146 L770 128 L860 152 L950 130 L1040 148 L1120 132 L1200 146 L1200 320 L0 320 Z"/>
-  </svg>
-</div>
+<div class="first">
+  <div class="sky" aria-hidden="true"><div class="stars"></div></div>
 
-<div class="page">
   <header class="top">
     <a class="mark" href="./" aria-label="¿Cuál puente?">¿cuál puente?</a>
     <div class="lang" role="group" aria-label="Idioma / Language">
@@ -34,35 +30,50 @@
     </div>
   </header>
 
-  <main>
-    <section class="answer" aria-live="polite" aria-atomic="true">
-      <p class="lead" id="lead"></p>
-      <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
-      <p class="wait" id="wait"></p>
-      <p class="also" id="also"></p>
-      <p class="fresh" id="fresh"></p>
-    </section>
+  <section class="answer" aria-live="polite" aria-atomic="true">
+    <p class="lead" id="lead"></p>
+    <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
+    <p class="wait" id="wait"></p>
+    <p class="trend" id="trend"></p>
+    <p class="fresh" id="fresh"></p>
+  </section>
 
-    <ol class="bridges" id="bridges"></ol>
+  <div class="dock">
+    <div class="strip" id="strip" role="group"></div>
+    <div class="segments" id="modes" role="group"></div>
+  </div>
+</div>
 
-    <section class="choices">
-      <fieldset class="chips">
-        <legend id="modes-legend"></legend>
-        <div class="chip-row" id="mode-row"></div>
-      </fieldset>
-      <fieldset class="chips">
-        <legend id="origins-legend"></legend>
-        <div class="chip-row" id="origin-row"></div>
-        <p class="hint" id="origin-hint"></p>
-      </fieldset>
-    </section>
-  </main>
+<main class="more">
+  <section id="detail" hidden>
+    <h2 id="detail-title"></h2>
+    <p class="sub" id="detail-sub"></p>
+    <div class="chart" id="chart"></div>
+    <dl class="facts" id="facts"></dl>
+  </section>
+
+  <section id="lanes" hidden>
+    <h2 id="lanes-title"></h2>
+    <dl class="lanes" id="lanes-list"></dl>
+  </section>
+
+  <section>
+    <h2 id="origins-title"></h2>
+    <div class="chip-row" id="origin-row"></div>
+    <p class="hint" id="origin-hint"></p>
+  </section>
+
+  <section class="actions">
+    <button type="button" class="action primary" id="share"></button>
+    <button type="button" class="action" id="install" hidden></button>
+    <p class="hint" id="action-hint" aria-live="polite"></p>
+  </section>
 
   <footer class="foot">
     <p id="foot-source"></p>
     <p id="foot-note"></p>
   </footer>
-</div>
+</main>
 
 <script type="module" src="assets/app.js"></script>
 </body>

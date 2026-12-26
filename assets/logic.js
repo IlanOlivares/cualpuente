@@ -4,9 +4,11 @@
 export const BRIDGES = [
   { id: 'santa-teresa', lat: 31.7838, lng: -106.6793,
     name: { es: 'Santa Teresa', en: 'Santa Teresa' },
+    short: { es: 'Sta. Teresa', en: 'Sta. Teresa' },
     full: { es: 'San Jerónimo – Santa Teresa', en: 'Santa Teresa – San Jerónimo' } },
   { id: 'pdn', lat: 31.7478, lng: -106.4872,
     name: { es: 'Santa Fe', en: 'Paso del Norte' },
+    short: { es: 'Santa Fe', en: 'PDN' },
     full: { es: 'Paso del Norte (Santa Fe)', en: 'Paso del Norte (Santa Fe Street)' } },
   { id: 'stanton', lat: 31.7472, lng: -106.4823,
     name: { es: 'Stanton', en: 'Stanton' },

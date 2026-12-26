@@ -1,5 +1,5 @@
 // Fetches CBP's public border wait times, keeps the El Paso–Juárez crossings,
-// and writes a small latest.json plus an append-only history file.
+// and writes a small latest.json, a short recent.json and an append-only history file.
 //
 //   node scripts/collect.mjs <outDir>            live fetch
 //   node scripts/collect.mjs <outDir> <file>     read a saved CBP response instead
@@ -133,6 +133,14 @@ async function main() {
     const month = latest.fetched.slice(0, 7);
     await appendFile(path.join(outDir, 'history', `${month}.ndjson`), JSON.stringify({ t: latest.fetched, ...line }) + '\n');
     await writeFile(keyFile, key);
+
+    // The last couple of days of readings, small enough for the site to load:
+    // it draws today's line and the trend from this.
+    const recentFile = path.join(outDir, 'recent.json');
+    let recent = [];
+    try { recent = JSON.parse(await readFile(recentFile, 'utf8')); } catch { /* first run */ }
+    recent.push(line);
+    await writeFile(recentFile, JSON.stringify(recent.slice(-60)) + '\n');
     console.log(`New reading from ${line.at} for ${found} crossings`);
   } else {
     console.log(`No change (${found} crossings)`);

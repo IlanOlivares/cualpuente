@@ -6,12 +6,20 @@ Site: https://cualpuente.com
 
 ## What it does
 
-- Names the best bridge for how you cross: general lanes, Ready Lane, SENTRI or on foot.
-- Counts the drive to each bridge if you pick a starting area or share your location.
-- Lists every bridge, best first, with a bar as long as its line.
-- Says how old the reading is, in Spanish or English.
-- The background is the sky over El Paso at that hour: dawn, day, sunset or night, worked out from the sun's position.
-- Colour carries one meaning only: the dot beside the wait is green, amber or red.
+The first screen is the answer and nothing else:
+
+- The best bridge for how you cross: general lanes, Ready Lane, SENTRI or on foot.
+- Whether that line is growing or shrinking, and how old the reading is.
+- All five bridges in one row. Tap one to see its details.
+
+Below the first screen, for the chosen bridge:
+
+- Today's line as a chart, lanes open, hours and any CBP notice.
+- The same bridge by every lane type.
+- A starting area or your location, to count the drive to each bridge.
+- Share, and Add to Home Screen.
+
+The first screen's colour is the sky over El Paso at that hour (dawn, day, sunset or night), worked out from the sun's position. Colour carries one other meaning only: the dot beside the wait is green, amber or red.
 
 It covers crossing into El Paso only. Nobody publishes live waits for crossing into Juárez.
 
@@ -28,9 +36,10 @@ scripts/collect.mjs   reads CBP's feed and keeps the five local crossings
 .github/workflows/    runs the collector every 10 minutes
 ```
 
-The collector saves two things to the `data` branch:
+The collector saves three things to the `data` branch:
 
 - `latest.json`, which the site reads.
+- `recent.json`, the last 60 readings, for the trend and today's chart.
 - `history/YYYY-MM.ndjson`, one line per new reading. This is what a future "best time to cross" feature will learn from.
 
 There is no build step and no server. The site is static files.

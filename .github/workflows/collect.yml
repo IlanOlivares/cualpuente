@@ -1,7 +1,7 @@
 name: Collect wait times
 
 # Reads CBP's public feed and saves it to the `data` branch:
-# latest.json for the site, history/ for learning the best time to cross.
+# latest.json and recent.json for the site, history/ for learning the best time to cross.
 on:
   schedule:
     - cron: "*/10 * * * *"
