@@ -1,27 +1,28 @@
 # ¿Cuál puente?
 
-One screen that answers one question: which bridge should I take between Juárez and El Paso right now?
+One screen that answers one question: which bridge should I take from Juárez into El Paso right now?
 
-Site: cualpuente.com (not published yet)
+Site: https://cualpuente.com
 
 ## What it does
 
 - Names the best bridge for how you cross: general lanes, Ready Lane, SENTRI or on foot.
 - Counts the drive to each bridge if you pick a starting area or share your location.
-- Shows every bridge west to east, with the line drawn as it is: one dot per five minutes.
+- Lists every bridge, best first, with a bar as long as its line.
 - Says how old the reading is, in Spanish or English.
-- Changes colour with the answer (green for a short line, red for a long one) and with the sun (light by day, dark at night).
+- The background is the sky over El Paso at that hour: dawn, day, sunset or night, worked out from the sun's position.
+- Colour carries one meaning only: the dot beside the wait is green, amber or red.
 
-Crossing into Juárez has no official live data yet, and the site says so.
+It covers crossing into El Paso only. Nobody publishes live waits for crossing into Juárez.
 
 ## How it works
 
 ```
 index.html            the page
 assets/styles.css     layout, type and colour
-assets/app.js         rendering, language, the river drawing
+assets/app.js         rendering, language, the sky
 assets/logic.js       picks the bridge (no DOM, testable with Node)
-assets/fonts/         Sofia Sans, self-hosted (SIL Open Font License)
+assets/fonts/         Inter Tight, self-hosted (SIL Open Font License)
 data/sample.json      a real CBP reading, used only until live data exists
 scripts/collect.mjs   reads CBP's feed and keeps the five local crossings
 .github/workflows/    runs the collector every 10 minutes
@@ -42,7 +43,7 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000/?demo to use the sample reading.
 
-Useful switches while designing: `?sky=day` or `?sky=night`, `?mode=car|ready|sentri|walk`, `?from=centro|pronaf|misiones|oriente`, `?lang=es|en`, `?dir=south`.
+Useful switches while designing: `?sky=dawn|day|sunset|night`, `?mode=car|ready|sentri|walk`, `?from=centro|pronaf|misiones|oriente`, `?lang=es|en`.
 
 ## Data
 

@@ -1,4 +1,4 @@
-import { BRIDGES, ORIGINS, MODES, rank, verdict, hueFor, severity, sunElevation } from './logic.js';
+import { BRIDGES, ORIGINS, MODES, rank, verdict, statusFor, sunElevation } from './logic.js';
 
 // The collector (scripts/collect.mjs, run by GitHub Actions) writes this file
 // to the repository's `data` branch every few minutes.
@@ -8,7 +8,6 @@ const TZ = 'America/Denver';
 const OLD_AFTER_MIN = 90;
 
 const params = new URLSearchParams(location.search);
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 
@@ -16,91 +15,71 @@ const root = document.documentElement;
 
 const T = {
   es: {
-    title: '¿Cuál puente? El mejor puente para cruzar ahorita',
-    north: 'Voy a El Paso',
-    south: 'Voy a Juárez',
+    title: '¿Cuál puente? El mejor puente para cruzar a El Paso ahorita',
     lead: 'Ahorita, cruza por',
     looking: 'Buscando el mejor puente',
     lane: { car: 'en carril general', ready: 'en Ready Lane', sentri: 'en SENTRI', walk: 'a pie' },
-    wait: (m, lane) => `<strong>${m} min</strong> de fila ${lane}`,
-    noLine: (lane) => `<strong>Sin fila</strong> ${lane}`,
+    line: (lane) => `de fila ${lane}`,
+    noLine: 'Sin fila',
     drive: (m) => `, más unos ${m} min para llegar`,
     alsoMore: (name, d) => `${name} te tomaría ${d} min más.`,
     alsoLine: (name, d) => `${name} tiene ${d} min más de fila.`,
     alsoSame: (name) => `${name} anda casi igual.`,
-    fresh: (time, age) => `Lectura de CBP de las ${time}, hace ${age}.`,
-    old: (time, age) => `Ojo: la última lectura de CBP es de las ${time}, hace ${age}.`,
-    sample: (day, time) => `Datos de muestra del ${day} a las ${time}. Los datos en vivo empiezan cuando el sitio se publique.`,
+    fresh: (time, age) => `Lectura de CBP de las ${time}, hace ${age}`,
+    old: (time, age) => `Ojo: la última lectura de CBP es de las ${time}, hace ${age}`,
+    sample: (day, time) => `Datos de muestra del ${day} a las ${time}`,
     noneLead: 'Ahorita no hay',
     noneName: 'Sin lectura',
     noneWait: (lane) => `CBP no reporta filas abiertas ${lane}.`,
     failLead: 'No pudimos leer los tiempos de CBP',
     failName: 'Sin conexión',
     failWait: 'Lo intentamos de nuevo en un minuto.',
-    southLead: 'Hacia Juárez',
-    southName: 'Todavía sin datos',
-    southWait: 'Nadie publica en vivo la fila de El Paso a Juárez.',
-    southAlso: 'Es lo siguiente que vamos a medir. Mientras, la respuesta hacia El Paso sí es en vivo.',
     modes: '¿Cómo cruzas?',
-    mode: { car: 'Carril general', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'A pie' },
+    mode: { car: 'General', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'A pie' },
     origins: '¿De dónde sales?',
     geo: 'Mi ubicación',
     hintNone: 'Elige una zona y contamos también el camino al puente.',
     hintSet: 'El camino es un cálculo aproximado, no tráfico en vivo.',
     hintGeoFail: 'No pudimos ver tu ubicación. Elige una zona.',
-    all: 'Todos los puentes',
-    head: ['Puente', 'Fila', 'Carriles abiertos', 'Horario'],
     state: { closed: 'Cerrado', na: 'No aplica', pending: 'Sin lectura' },
-    stateShort: { closed: 'cerrado', na: 'no aplica', pending: 'sin lectura' },
     min: 'min',
-    hours24: '24 horas',
-    source: 'Tiempos de espera de U.S. Customs and Border Protection, que los actualiza más o menos cada hora.',
-    note: 'Son estimados y cambian rápido. ¿Cuál puente? no es parte de CBP ni de ningún gobierno.',
     h: 'h',
+    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. CBP los actualiza más o menos cada hora.',
+    note: 'Son estimados y cambian rápido. ¿Cuál puente? no es parte de CBP ni de ningún gobierno.',
     langLabel: 'Idioma',
   },
   en: {
-    title: '¿Cuál puente? The best bridge to cross right now',
-    north: 'Going to El Paso',
-    south: 'Going to Juárez',
+    title: '¿Cuál puente? The best bridge into El Paso right now',
     lead: 'Right now, take',
     looking: 'Finding the best bridge',
     lane: { car: 'in the general lanes', ready: 'in the Ready Lane', sentri: 'in SENTRI', walk: 'on foot' },
-    wait: (m, lane) => `<strong>${m} min</strong> in line ${lane}`,
-    noLine: (lane) => `<strong>No line</strong> ${lane}`,
+    line: (lane) => `in line ${lane}`,
+    noLine: 'No line',
     drive: (m) => `, plus about ${m} min to get there`,
     alsoMore: (name, d) => `${name} would take ${d} min longer.`,
     alsoLine: (name, d) => `${name} has ${d} more min of line.`,
     alsoSame: (name) => `${name} is about the same.`,
-    fresh: (time, age) => `CBP reading from ${time}, ${age} ago.`,
-    old: (time, age) => `Heads up: CBP's last reading is from ${time}, ${age} ago.`,
-    sample: (day, time) => `Sample data from ${day} at ${time}. Live data starts when the site is published.`,
+    fresh: (time, age) => `CBP reading from ${time}, ${age} ago`,
+    old: (time, age) => `Heads up: CBP's last reading is from ${time}, ${age} ago`,
+    sample: (day, time) => `Sample data from ${day} at ${time}`,
     noneLead: 'Right now there is',
     noneName: 'No reading',
     noneWait: (lane) => `CBP is not reporting any open lines ${lane}.`,
     failLead: "We couldn't read CBP's wait times",
     failName: 'Offline',
     failWait: 'Trying again in a minute.',
-    southLead: 'Into Juárez',
-    southName: 'No data yet',
-    southWait: 'Nobody publishes the live line from El Paso into Juárez.',
-    southAlso: "It's the next thing we'll measure. Meanwhile, the answer into El Paso is live.",
     modes: 'How are you crossing?',
-    mode: { car: 'General lanes', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'On foot' },
+    mode: { car: 'General', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'On foot' },
     origins: 'Where are you leaving from?',
     geo: 'My location',
     hintNone: "Pick an area and we'll count the drive to the bridge too.",
     hintSet: 'The drive is a rough estimate, not live traffic.',
     hintGeoFail: "We couldn't see your location. Pick an area.",
-    all: 'Every bridge',
-    head: ['Bridge', 'Line', 'Lanes open', 'Hours'],
     state: { closed: 'Closed', na: 'Not offered', pending: 'No reading' },
-    stateShort: { closed: 'closed', na: 'not offered', pending: 'no reading' },
     min: 'min',
-    hours24: '24 hours',
-    source: 'Wait times from U.S. Customs and Border Protection, which updates them about once an hour.',
-    note: '¿Cuál puente? is not part of CBP or any government. Times are estimates and change quickly.',
     h: 'h',
+    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. CBP updates them about once an hour.',
+    note: 'Times are estimates and change quickly. ¿Cuál puente? is not part of CBP or any government.',
     langLabel: 'Language',
   },
 };
@@ -114,7 +93,6 @@ const saved = (() => {
 const state = {
   lang: ['es', 'en'].includes(params.get('lang')) ? params.get('lang')
     : saved.lang || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es'),
-  dir: params.get('dir') === 'south' ? 'south' : 'north',
   mode: MODES.includes(params.get('mode')) ? params.get('mode') : MODES.includes(saved.mode) ? saved.mode : 'car',
   origin: params.has('from') ? params.get('from') : saved.origin || null,
   geo: null,
@@ -179,14 +157,6 @@ function ageText(minutes) {
   return m ? `${h} ${t.h} ${m} ${t.min}` : `${h} ${t.h}`;
 }
 
-function hoursText(raw) {
-  const t = T[state.lang];
-  if (!raw) return '';
-  if (/24/.test(raw)) return t.hours24;
-  if (state.lang === 'en') return raw.replace('-', ' to ').replace('Midnight', 'midnight').replace('Noon', 'noon');
-  return raw.replace('-', ' a ').replace('Midnight', 'medianoche').replace('Noon', 'mediodía');
-}
-
 function currentOrigin() {
   if (state.origin === 'geo') return state.geo;
   return ORIGINS.find((o) => o.id === state.origin) || null;
@@ -194,69 +164,100 @@ function currentOrigin() {
 
 const bridgeById = Object.fromEntries(BRIDGES.map((b) => [b.id, b]));
 
-/* ---------- Colour ---------- */
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
-function paint(minutes, hasAnswer) {
-  const forced = params.get('sky');
-  const night = forced ? forced === 'night' : sunElevation(new Date()) < -2;
-  const sev = hasAnswer ? severity(minutes) : 0;
-  const hue = hasAnswer ? hueFor(minutes) : 245;
-  const calm = hasAnswer ? 1 : 0.55;
-  const l = night ? 0.2 + 0.035 * sev : 0.9 - 0.13 * sev;
-  const c = (night ? 0.045 + 0.05 * sev : 0.085 + 0.08 * sev) * calm;
-  root.dataset.sky = night ? 'night' : 'day';
-  root.style.setProperty('--h', hue.toFixed(1));
-  // The gradient leans cooler for calm greens and hotter for long waits.
-  root.style.setProperty('--lean', hue > 120 ? '30' : '-26');
-  root.style.setProperty('--l', l.toFixed(3));
-  root.style.setProperty('--c', c.toFixed(3));
-  root.style.setProperty('--ink-l', night ? '0.95' : '0.2');
-  // Match the browser chrome to the page once the colour has settled.
-  clearTimeout(paint.timer);
-  paint.timer = setTimeout(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = getComputedStyle(document.body).backgroundColor;
-  }, 1500);
+/* ---------- The sky ---------- */
+// The background is the sky over El Paso right now: night, dawn, day or
+// sunset, blended by how high the sun is.
+
+const SKIES = {
+  night: { sky: ['#0c1230', '#172250', '#222a5c', '#2a2f66'], far: '#141a3c', near: '#0a0e24' },
+  dusk: { sky: ['#2b2a5e', '#7a3a78', '#c04a68', '#eda05a'], far: '#5b2a4e', near: '#2a1730' },
+  dawn: { sky: ['#34437a', '#6f5a8c', '#b86c74', '#eeb08a'], far: '#5a4668', near: '#2e2540' },
+  day: { sky: ['#163f7a', '#1f5a9e', '#2f73b4', '#5c9ad0'], far: '#2c507c', near: '#1b3352' },
+};
+
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(' ')})`;
+};
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+function paintSky() {
+  const forced = { dawn: [3, true], day: [40, false], sunset: [3, false], night: [-20, false] }[params.get('sky')];
+  const now = new Date();
+  const elevation = forced ? forced[0] : sunElevation(now);
+  const rising = forced ? forced[1] : sunElevation(new Date(now.getTime() + 600000)) > elevation;
+  const low = rising ? SKIES.dawn : SKIES.dusk;
+
+  let from, to, t;
+  if (elevation <= 0) { from = SKIES.night; to = low; t = clamp01((elevation + 10) / 10); }
+  else { from = low; to = SKIES.day; t = clamp01(elevation / 12); }
+
+  from.sky.forEach((c, i) => root.style.setProperty(`--sky-${i + 1}`, mix(c, to.sky[i], t)));
+  root.style.setProperty('--ridge-far', mix(from.far, to.far, t));
+  root.style.setProperty('--ridge-near', mix(from.near, to.near, t));
+  root.style.setProperty('--sun', rising ? '#ffe2b8' : '#ffd9a0');
+  // The sun shows only near the horizon, where it sits behind the ridge.
+  root.style.setProperty('--sun-opacity', String(clamp01((elevation + 5) / 3) * clamp01((9 - elevation) / 3)));
+  root.style.setProperty('--sun-y', `${65 - Math.max(-5, Math.min(9, elevation)) * 1.5}vh`);
+  root.style.setProperty('--stars', String(clamp01((-elevation - 4) / 6) * 0.8));
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = mix(from.sky[0], to.sky[0], t);
+}
+
+// Keep the sun clear of the answer: on a short screen it simply sits lower,
+// further behind the ridge.
+function placeSun() {
+  const sun = document.querySelector('.sun');
+  const answer = document.querySelector('.answer');
+  const last = [...answer.children].reverse().find((n) => n.offsetHeight > 0);
+  if (!sun || !last) return;
+  const bottom = last.getBoundingClientRect().bottom + scrollY;
+  root.style.setProperty('--sun-min', `${Math.round(bottom + sun.offsetWidth / 2 + 16)}px`);
 }
 
 /* ---------- Render ---------- */
 
 let lastName = null;
-const view = BRIDGES.map(() => ({ target: null, shown: 0, best: false, off: true }));
 
 function setName(text, fitToWidth) {
-  const el = $('bridge');
+  const h1 = $('bridge');
   const span = $('bridge-name');
   if (text !== lastName) {
     span.textContent = text;
-    el.classList.remove('swap');
-    void el.offsetWidth;
-    if (lastName !== null) el.classList.add('swap');
+    h1.classList.remove('swap');
+    void h1.offsetWidth;
+    if (lastName !== null) h1.classList.add('swap');
     lastName = text;
   }
-  el.dataset.fit = fitToWidth ? '1' : '';
+  h1.dataset.fit = fitToWidth ? '1' : '';
   fit();
 }
 
+// Set the bridge name as large as the column allows, on one line.
 function fit() {
-  const el = $('bridge');
+  const h1 = $('bridge');
   const span = $('bridge-name');
-  if (!el.dataset.fit) { el.style.removeProperty('--fit'); span.style.whiteSpace = ''; return; }
+  if (!h1.dataset.fit) { h1.style.removeProperty('--fit'); span.style.whiteSpace = ''; return; }
   span.style.whiteSpace = 'nowrap';
-  el.style.setProperty('--fit', '100px');
+  h1.style.setProperty('--fit', '100px');
   const natural = span.getBoundingClientRect().width || 1;
-  const available = el.clientWidth;
-  const cap = Math.min(innerHeight * 0.27, innerWidth < 960 ? 208 : 272);
-  let size = Math.min((100 * available) / natural * 0.985, cap);
-  if (size < 60) { size = 60; span.style.whiteSpace = ''; }
-  el.style.setProperty('--fit', `${size.toFixed(1)}px`);
+  const cap = innerWidth < 960 ? 104 : 136;
+  let size = Math.min((100 * h1.clientWidth) / natural * 0.98, cap);
+  if (size < 44) { size = 44; span.style.whiteSpace = ''; }
+  h1.style.setProperty('--fit', `${size.toFixed(1)}px`);
 }
 
 function chip(label, pressed, onClick) {
-  const b = document.createElement('button');
+  const b = el('button', 'chip', label);
   b.type = 'button';
-  b.className = 'chip';
-  b.textContent = label;
   b.setAttribute('aria-pressed', String(pressed));
   b.addEventListener('click', onClick);
   return b;
@@ -264,21 +265,14 @@ function chip(label, pressed, onClick) {
 
 function render() {
   const t = T[state.lang];
-  const north = state.dir === 'north';
   root.lang = state.lang;
   document.title = t.title;
-  document.body.dataset.dir = state.dir;
 
   document.querySelectorAll('.lang button').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
   });
   document.querySelector('.lang').setAttribute('aria-label', t.langLabel);
-  document.querySelectorAll('.direction button').forEach((b) => {
-    b.textContent = t[b.dataset.dir];
-    b.setAttribute('aria-pressed', String(b.dataset.dir === state.dir));
-  });
 
-  // Choices
   $('modes-legend').textContent = t.modes;
   $('mode-row').replaceChildren(...MODES.map((m) => chip(t.mode[m], state.mode === m, () => {
     state.mode = m; save(); render();
@@ -293,101 +287,65 @@ function render() {
   );
   const origin = currentOrigin();
   $('origin-hint').textContent = state.geoFailed ? t.hintGeoFail : origin ? t.hintSet : t.hintNone;
-
   $('foot-source').textContent = t.source;
   $('foot-note').textContent = t.note;
-  $('all-summary').textContent = t.all;
-  $('all-head').replaceChildren(...t.head.map((h, i) => {
-    const th = document.createElement('th');
-    th.scope = 'col';
-    th.textContent = h;
-    if (i === 1 || i === 2) th.className = 'num';
-    return th;
-  }));
 
   const ranked = state.data ? rank(state.data, state.mode, origin) : [];
-  const byId = Object.fromEntries(ranked.map((r) => [r.id, r]));
-  const v = north && state.data ? verdict(ranked) : null;
+  const v = state.data ? verdict(ranked) : null;
 
-  // Diagram labels and the table, always west to east
-  $('spans').replaceChildren(...BRIDGES.map((b, i) => {
-    const r = byId[b.id];
-    const li = document.createElement('li');
-    const open = north && r && r.min !== null;
-    const best = Boolean(v && v.best.id === b.id);
-    view[i].target = open ? r.min : null;
-    view[i].best = best;
-    view[i].off = !open;
-    li.className = (best ? 'is-best ' : '') + (open || !north ? '' : 'is-off');
-    const mins = document.createElement('span');
-    mins.className = 'mins';
-    if (open) mins.innerHTML = `${r.min}<small>${t.min}</small>`;
-    else if (north && r) mins.textContent = t.stateShort[r.state] || t.stateShort.pending;
-    else mins.innerHTML = '&nbsp;';
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = b.name[state.lang];
-    li.append(mins, name);
+  // Every bridge, best first; a bar as long as its line.
+  const longest = Math.max(30, ...ranked.map((r) => r.min || 0));
+  const list = $('bridges');
+  const rows = ranked.map((r) => {
+    const li = list.querySelector(`[data-id="${r.id}"]`) || (() => {
+      const node = el('li');
+      node.dataset.id = r.id;
+      const track = el('span', 'track');
+      track.append(el('span', 'fill'));
+      node.append(el('span', 'name'), track, el('span', 'mins'));
+      return node;
+    })();
+    const open = r.min !== null;
+    li.className = (v && v.best.id === r.id ? 'is-best ' : '') + (open ? '' : 'is-off');
+    li.querySelector('.name').textContent = bridgeById[r.id].name[state.lang];
+    li.querySelector('.track').hidden = !open;
+    li.querySelector('.fill').style.width = open ? `${Math.max(3, (r.min / longest) * 100)}%` : '0';
+    li.querySelector('.mins').textContent = open ? `${r.min} ${t.min}` : t.state[r.state] || t.state.pending;
     return li;
-  }));
-
-  $('all').hidden = !state.data || !north;
-  $('all-body').replaceChildren(...BRIDGES.map((b) => {
-    const r = byId[b.id];
-    const raw = state.data && state.data.bridges[b.id];
-    const tr = document.createElement('tr');
-    if (v && v.best.id === b.id) tr.className = 'is-best';
-    const th = document.createElement('th');
-    th.scope = 'row';
-    th.textContent = b.full[state.lang];
-    const cells = [
-      [r && r.min !== null ? `${r.min} ${t.min}` : t.state[(r && r.state) || 'pending'] || t.state.pending, 'num'],
-      [r && r.lanesOpen !== null && r.lanesOpen !== undefined ? String(r.lanesOpen) : '', 'num'],
-      [raw ? hoursText(raw.hours) : '', ''],
-    ].map(([text, cls]) => {
-      const td = document.createElement('td');
-      td.textContent = text;
-      if (cls) td.className = cls;
-      return td;
-    });
-    tr.append(th, ...cells);
-    return tr;
-  }));
+  });
+  list.replaceChildren(...rows);
+  list.hidden = !state.data;
 
   // The answer
   const lead = $('lead'), wait = $('wait'), also = $('also'), fresh = $('fresh');
   fresh.className = 'fresh';
   also.textContent = '';
   fresh.textContent = '';
+  wait.replaceChildren();
 
-  if (!north) {
-    lead.textContent = t.southLead;
-    setName(t.southName, false);
-    wait.textContent = t.southWait;
-    also.textContent = t.southAlso;
-    paint(null, false);
-  } else if (!state.kind) {
+  if (!state.kind) {
     lead.textContent = t.looking;
     setName('\u00a0', false);
-    wait.textContent = '';
-    paint(null, false);
   } else if (state.kind === 'failed') {
     lead.textContent = t.failLead;
-    setName(t.failName, false);
+    setName(t.failName, true);
     wait.textContent = t.failWait;
-    paint(null, false);
   } else if (!v) {
     lead.textContent = t.noneLead;
-    setName(t.noneName, false);
+    setName(t.noneName, true);
     wait.textContent = t.noneWait(t.lane[state.mode]);
-    paint(null, false);
   } else {
     const best = v.best;
     lead.textContent = t.lead;
     setName(bridgeById[best.id].name[state.lang], true);
+
+    const pill = el('span', 'pill');
+    const dot = el('span', 'dot');
+    dot.dataset.status = statusFor(best.min);
+    pill.append(dot, best.min <= 2 ? t.noLine : `${best.min} ${t.min}`);
     const lane = t.lane[state.mode];
-    wait.innerHTML = (best.min <= 2 ? t.noLine(lane) : t.wait(best.min, lane)) +
-      (origin && best.drive ? t.drive(best.drive) : '') + '.';
+    const rest = (best.min <= 2 ? lane : t.line(lane)) + (origin && best.drive ? t.drive(best.drive) : '');
+    wait.append(pill, el('span', '', rest));
 
     if (v.next) {
       const name = bridgeById[v.next.id].name[state.lang];
@@ -404,10 +362,8 @@ function render() {
       fresh.textContent = (old ? t.old : t.fresh)(clock(best.at), ageText(age));
       if (old) fresh.classList.add('is-old');
     }
-    paint(origin ? best.total : best.min, true);
   }
-
-  if (reduceMotion.matches) { view.forEach((c) => { c.shown = c.target || 0; }); draw(0); }
+  placeSun();
 }
 
 /* ---------- Location ---------- */
@@ -425,157 +381,30 @@ function locate() {
   }, { maximumAge: 300000, timeout: 8000 });
 }
 
-/* ---------- The river ---------- */
-// Each bridge is a short deck over the river. The line waiting to cross is
-// drawn as it is: one dot for every five minutes, backing up into Juárez and
-// moving faster where the wait is shorter.
-
-const canvas = $('flow');
-const ctx = canvas.getContext('2d');
-const bankNorth = document.querySelector('.bank-north');
-const bankSouth = document.querySelector('.bank-south');
-let RIVER_Y = 58;
-let QUEUE_Y = 98;
-let STEP = 12;
-let unit = 1;
-let lastFrame = 0;
-
-function sizeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.round(canvas.clientWidth * dpr);
-  const h = Math.round(canvas.clientHeight * dpr);
-  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // Roomier on big screens.
-  const next = Math.max(1, Math.min(1.55, canvas.clientHeight / 330));
-  if (next !== unit || !bankNorth.style.top) {
-    unit = next;
-    RIVER_Y = 58 * unit;
-    QUEUE_Y = 98 * unit;
-    STEP = 12 * unit;
-    bankNorth.style.top = `${RIVER_Y - 30 * unit - 8}px`;
-    bankSouth.style.top = `${RIVER_Y + 20 * unit}px`;
-  }
-}
-
-function draw(now) {
-  sizeCanvas();
-  const W = canvas.clientWidth;
-  const H = canvas.clientHeight;
-  const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0);
-  lastFrame = now;
-  const time = now / 1000;
-  const ink = getComputedStyle(canvas).color;
-  const still = reduceMotion.matches;
-
-  ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  ctx.lineCap = 'round';
-
-  // Water: two soft lines that drift east.
-  for (const [offset, alpha, width] of [[0, 0.34, 2.5], [9, 0.16, 2]]) {
-    ctx.beginPath();
-    for (let x = -4; x <= W + 4; x += 6) {
-      const y = RIVER_Y + offset * unit + Math.sin(x / (58 * unit) - (still ? 0 : time * 0.35) + offset) * 3.2 * unit;
-      if (x === -4) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.globalAlpha = alpha;
-    ctx.lineWidth = width * unit;
-    ctx.stroke();
-  }
-
-  const maxDots = Math.max(3, Math.floor((H - QUEUE_Y - 8) / STEP));
-
-  view.forEach((col, i) => {
-    const x = ((i + 0.5) * W) / view.length;
-    const strong = col.best ? 1 : 0.42;
-
-    // Deck
-    ctx.globalAlpha = col.off ? 0.28 : strong;
-    ctx.lineWidth = (col.best ? 5 : 3) * unit;
-    ctx.setLineDash(col.off && state.dir === 'north' ? [1, 8 * unit] : []);
-    ctx.beginPath();
-    ctx.moveTo(x, RIVER_Y - 24 * unit);
-    ctx.lineTo(x, RIVER_Y + 30 * unit);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // The road up to the bridge, so an empty lane still reads as a lane.
-    if (!col.off) {
-      ctx.globalAlpha = col.best ? 0.22 : 0.12;
-      ctx.lineWidth = 1.5 * unit;
-      ctx.beginPath();
-      ctx.moveTo(x, QUEUE_Y);
-      ctx.lineTo(x, H - 6);
-      ctx.stroke();
-    }
-
-    // Ease the queue toward its new length when the answer changes.
-    const target = col.target === null ? 0 : Math.max(1, col.target / 5);
-    col.shown = still ? target : col.shown + (target - col.shown) * Math.min(1, dt * 4);
-    if (col.target === null && col.shown < 0.05) return;
-
-    const minutes = col.target === null ? 30 : col.target;
-    const period = 0.75 + minutes / 20;
-    const p = still ? 0 : ((time / period) + i * 0.37) % 1;
-    const r = (col.best ? 4.2 : 3.2) * unit;
-    const count = Math.min(col.shown, maxDots);
-    const cut = col.shown > maxDots;
-
-    // Every dot moves up one place per beat; a new one fades in at the back.
-    for (let k = 0; k <= Math.ceil(count); k++) {
-      let a = Math.max(0, Math.min(1, count - k + (cut ? 1 : p))) * strong;
-      if (cut && k > maxDots - 5) a *= Math.max(0, (maxDots - k) / 5);
-      if (a <= 0.01) continue;
-      ctx.globalAlpha = a;
-      ctx.beginPath();
-      ctx.arc(x, QUEUE_Y + (k - p) * STEP, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // The one at the front crosses and is gone.
-    if (!still && col.target !== null) {
-      const e = 1 - (1 - p) ** 3;
-      ctx.globalAlpha = strong * (1 - p) ** 1.4;
-      ctx.beginPath();
-      ctx.arc(x, QUEUE_Y - STEP - e * (QUEUE_Y - STEP - 8 * unit), r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
-  ctx.globalAlpha = 1;
-}
-
-function loop(now) {
-  if (!document.hidden && !reduceMotion.matches) draw(now);
-  requestAnimationFrame(loop);
-}
-
 /* ---------- Wiring ---------- */
 
 document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => {
   state.lang = b.dataset.lang; save(); render();
 }));
-document.querySelectorAll('.direction button').forEach((b) => b.addEventListener('click', () => {
-  state.dir = b.dataset.dir; render();
-}));
 
 let resizeTimer;
 addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { fit(); if (reduceMotion.matches) draw(0); }, 80);
+  resizeTimer = setTimeout(() => { fit(); placeSun(); }, 80);
 });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); placeSun(); });
 
 let lastLoad = 0;
 function refresh() { lastLoad = Date.now(); load(); }
 setInterval(() => { if (!document.hidden) refresh(); }, 120000);
-setInterval(() => { if (!document.hidden && state.kind) render(); }, 30000);
+setInterval(() => { if (!document.hidden) { paintSky(); if (state.kind) render(); } }, 30000);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && Date.now() - lastLoad > 60000) refresh();
+  if (document.hidden) return;
+  paintSky();
+  if (Date.now() - lastLoad > 60000) refresh();
 });
 
 if (state.origin === 'geo') state.origin = null;
+paintSky();
 render();
 refresh();
-requestAnimationFrame(loop);

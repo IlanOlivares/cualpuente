@@ -90,22 +90,12 @@ export function verdict(ranked) {
   return { best, next, diff: next ? next.total - best.total : null };
 }
 
-// Colour follows the answer: green when the line is short, through amber,
-// to a hot red-magenta when it is long.
-const HUE_STOPS = [[0, 165], [15, 150], [35, 95], [55, 62], [80, 28], [120, 2]];
-export function hueFor(minutes) {
-  if (minutes === null || minutes === undefined) return 250;
-  const m = Math.max(0, Math.min(120, minutes));
-  for (let i = 1; i < HUE_STOPS.length; i++) {
-    const [m0, h0] = HUE_STOPS[i - 1];
-    const [m1, h1] = HUE_STOPS[i];
-    if (m <= m1) return h0 + ((m - m0) / (m1 - m0)) * (h1 - h0);
-  }
-  return 2;
-}
-export function severity(minutes) {
-  if (minutes === null || minutes === undefined) return 0;
-  return Math.max(0, Math.min(1, minutes / 90));
+// How the wait reads at a glance.
+export function statusFor(minutes) {
+  if (minutes === null || minutes === undefined) return 'none';
+  if (minutes <= 20) return 'short';
+  if (minutes <= 50) return 'medium';
+  return 'long';
 }
 
 // Sun's elevation in degrees. Good to about a degree, which is plenty to

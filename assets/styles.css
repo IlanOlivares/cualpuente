@@ -1,220 +1,196 @@
 /* ¿Cuál puente? One screen, one answer.
-   Colour is the answer's mood: hue follows the wait, lightness follows the sun. */
+   The page is the El Paso sky at this hour. Everything on it is one typeface
+   in white; colour appears only in the dot that says how long the line is. */
 
 @font-face {
-  font-family: "Sofia Sans";
-  src: url("fonts/sofia-sans.woff2") format("woff2");
-  font-weight: 1 1000;
+  font-family: "Inter Tight";
+  src: url("fonts/inter-tight.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
-@font-face {
-  font-family: "Sofia Sans Extra Condensed";
-  src: url("fonts/sofia-sans-extra-condensed.woff2") format("woff2");
-  font-weight: 1 1000;
-  font-display: swap;
-}
-
-@property --h { syntax: "<number>"; inherits: true; initial-value: 165; }
-@property --l { syntax: "<number>"; inherits: true; initial-value: 0.88; }
-@property --c { syntax: "<number>"; inherits: true; initial-value: 0.1; }
-@property --ink-l { syntax: "<number>"; inherits: true; initial-value: 0.2; }
 
 :root {
-  --h: 165;
-  --l: 0.88;
-  --c: 0.1;
-  --ink-l: 0.2;
-  --ink-c: 0.06;
+  /* Set by app.js from the sun's position. These are the sunset values. */
+  --sky-1: #2b2a5e;
+  --sky-2: #7a3a78;
+  --sky-3: #c9506a;
+  --sky-4: #eda05a;
+  --ridge-far: #5b2a4e;
+  --ridge-near: #2a1730;
+  --sun: #ffd9a0;
+  --sun-y: 50vh;
+  --sun-opacity: 0;
+  --stars: 0;
 
-  --bg: #bfe8d2;
-  --bg-2: #a9dcc9;
-  --ink: #0d2a20;
+  --ink: #ffffff;
+  --soft: rgba(255, 255, 255, 0.82);
+  --line: rgba(255, 255, 255, 0.28);
 
-  --text: "Sofia Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --display: "Sofia Sans Extra Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --short: #22a565;
+  --medium: #f5a524;
+  --long: #e5484d;
 
   --pad: clamp(1.25rem, 5vw, 3.5rem);
-  transition: --h 1.4s cubic-bezier(.3, .7, .2, 1), --l 1.4s ease, --c 1.4s ease, --ink-l 0.9s ease;
+  --ridge-h: 44vh;
 }
-@supports (color: oklch(0.5 0.1 100)) {
-  :root {
-    --bg: oklch(var(--l) var(--c) var(--h));
-    --bg-2: oklch(calc(var(--l) - 0.07) calc(var(--c) + 0.03) calc(var(--h) + var(--lean, 30)));
-    --ink: oklch(var(--ink-l) var(--ink-c) var(--h));
-  }
-}
-:root[data-sky="night"] { --ink-c: 0.035; color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
-/* The colour field stays put while the page scrolls. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(168deg, var(--bg) 0%, var(--bg) 35%, var(--bg-2) 100%);
-}
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  font-family: var(--text);
+  font-family: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.45;
   color: var(--ink);
-  background: var(--bg);
+  background: var(--ridge-near);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; border-radius: 0.5rem; }
+
+/* The sky stays put while the page scrolls over it. */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 30%, var(--sky-3) 47%, var(--sky-4) 62%);
+}
+.stars {
+  position: absolute;
+  inset: 0 0 40% 0;
+  opacity: var(--stars);
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 42%, #fff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 44% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 33%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 71% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 83% 27%, #fff 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 93% 48%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 36% 64%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 66% 58%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 6% 55%, #fff 50%, transparent 51%);
+}
+.sun {
+  position: absolute;
+  left: 70%;
+  top: max(var(--sun-y), var(--sun-min, 0px));
+  width: clamp(7rem, 20vw, 11rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--sun);
+  opacity: var(--sun-opacity);
+  box-shadow: 0 0 60px 10px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+.ridge { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--ridge-h); display: block; }
+.ridge-far { fill: var(--ridge-far); }
+.ridge-near { fill: var(--ridge-near); }
 
 .page {
   max-width: 78rem;
   margin: 0 auto;
-  padding: max(1rem, env(safe-area-inset-top)) var(--pad) 2.5rem;
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+  padding: max(1.25rem, env(safe-area-inset-top)) var(--pad) 2.5rem;
 }
-
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 0.4rem; }
+main { max-width: 34rem; }
 
 /* Header */
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-.mark {
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: 1.9rem;
-  line-height: 1;
-  letter-spacing: 0.005em;
-  color: inherit;
-  text-decoration: none;
-}
-.lang { display: flex; gap: 1rem; font-size: 0.9375rem; }
-.lang button { opacity: 0.55; padding: 0.35rem 0; }
-.lang button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; }
+.mark { font-weight: 600; font-size: 1.125rem; letter-spacing: -0.02em; color: inherit; text-decoration: none; }
+.lang { display: flex; gap: 0.9rem; font-size: 0.9375rem; }
+.lang button { color: var(--soft); min-width: 1.75rem; padding: 0.4rem 0; }
+.lang button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
 
-/* Layout */
-main {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1.5rem, 4vh, 2.5rem);
-  padding-top: clamp(1.25rem, 4vh, 2.75rem);
-  align-content: start;
-}
-
-/* Direction */
-.direction { display: inline-flex; justify-self: start; border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px; }
-.direction button { padding: 0.5rem 1.05rem; border-radius: 999px; font-weight: 600; font-size: 1rem; line-height: 1.2; }
-.direction button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-
-/* The answer */
-.answer { min-width: 0; }
-.lead { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 500; }
+/* The answer sits in the sky, above the ridge. */
+/* It ends above the horizon, so the sun has room and the list lands on the ridge. */
+.answer { min-height: calc(69dvh - 3.5rem); padding-top: clamp(2rem, 8vh, 5rem); padding-bottom: 1.5rem; }
+.lead { margin: 0; font-size: 1.125rem; font-weight: 500; }
 .bridge {
-  margin: 0.05em 0 0.12em -0.03em;
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: var(--fit, clamp(5rem, 26vw, 13rem));
-  line-height: 0.84;
-  letter-spacing: -0.012em;
-  text-wrap: balance;
+  margin: 0.08em 0 0 -0.04em;
+  font-weight: 600;
+  font-size: var(--fit, clamp(3.5rem, 20vw, 7rem));
+  line-height: 0.98;
+  letter-spacing: -0.05em;
   overflow-wrap: break-word;
 }
 .bridge span { display: inline-block; }
-.bridge.swap span { animation: rise 0.55s cubic-bezier(.2, .8, .2, 1); }
-@keyframes rise { from { transform: translateY(0.18em); opacity: 0; } to { transform: none; opacity: 1; } }
+.bridge.swap span { animation: rise 0.5s cubic-bezier(.2, .8, .2, 1); }
+@keyframes rise { from { transform: translateY(0.14em); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.wait { margin: 0; font-size: clamp(1.5rem, 3.4vw, 2.25rem); line-height: 1.15; font-weight: 400; }
-.wait strong { font-weight: 800; }
-.also { margin: 0.7rem 0 0; font-size: 1.0625rem; max-width: 34em; }
-.also:empty { display: none; }
-.fresh { margin: 0.35rem 0 0; font-size: 0.9375rem; opacity: 0.72; max-width: 36em; }
-.fresh.is-old { opacity: 1; font-weight: 700; }
-.fresh:empty { display: none; }
+.wait { margin: 1.1rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.7rem; font-size: 1.0625rem; font-weight: 500; }
+.wait:empty { display: none; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #16142a;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+.dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; flex: none; background: #9a9a9a; }
+.dot[data-status="short"] { background: var(--short); }
+.dot[data-status="medium"] { background: var(--medium); }
+.dot[data-status="long"] { background: var(--long); }
+.also { margin: 0.7rem 0 0; font-weight: 500; }
+.fresh { margin: 0.3rem 0 0; font-size: 0.9375rem; font-weight: 500; }
+.fresh.is-old { font-weight: 700; }
+.also:empty, .fresh:empty { display: none; }
 
-/* River diagram */
-.river { min-width: 0; margin-inline: calc(var(--pad) * -0.35); }
-.spans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; }
-.spans li { opacity: 0.5; transition: opacity 0.5s ease; padding: 0 2px; }
-.spans li.is-best { opacity: 1; }
-.spans .mins { display: block; font-family: var(--display); font-weight: 800; font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1; }
-.spans .mins small { font-family: var(--text); font-weight: 600; font-size: 0.8125rem; margin-left: 0.15em; }
-.spans .name { display: block; font-size: 0.8125rem; font-weight: 600; line-height: 1.2; margin-top: 0.2rem; }
-.spans li.is-off .mins { font-family: var(--text); font-size: 0.8125rem; font-weight: 500; line-height: 2.4; }
-
-.water { position: relative; height: clamp(15rem, 40vh, 21rem); margin-top: 0.4rem; color: var(--ink); }
-.water canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.bank { position: absolute; left: 20%; transform: translateX(-50%); font-size: 0.8125rem; font-weight: 600; line-height: 1; opacity: 0.6; pointer-events: none; white-space: nowrap; }
+/* Every bridge, best first. */
+.bridges { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.bridges li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 4.25rem;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 3.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.bridges .name { font-weight: 500; }
+.bridges .mins { text-align: right; font-weight: 500; }
+.bridges li.is-best .name, .bridges li.is-best .mins { font-weight: 700; }
+.bridges .track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); }
+.bridges .fill { display: block; height: 6px; border-radius: 3px; background: #ffffff; width: 0; transition: width 0.7s cubic-bezier(.2, .8, .2, 1); }
+.bridges li.is-off { grid-template-columns: 7.5rem minmax(0, 1fr); color: var(--soft); }
+.bridges li.is-off .mins { font-size: 0.9375rem; }
 
 /* Choices */
-.choices { display: grid; gap: 1.4rem; align-content: start; }
+.choices { display: grid; gap: 1.5rem; margin-top: 2rem; }
 .chips { border: 0; margin: 0; padding: 0; min-width: 0; }
-.chips legend { padding: 0; margin-bottom: 0.55rem; font-weight: 700; font-size: 1rem; }
+.chips legend { padding: 0; margin-bottom: 0.6rem; font-weight: 600; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .chip {
-  padding: 0.55rem 0.95rem;
+  min-height: 2.75rem;
+  padding: 0 1.05rem;
   border-radius: 999px;
-  border: 1.5px solid color-mix(in oklab, var(--ink) 38%, transparent);
-  font-weight: 600;
-  font-size: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  font-weight: 500;
   line-height: 1.2;
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-.chip:hover { border-color: var(--ink); }
-.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.hint { margin: 0.55rem 0 0; font-size: 0.9375rem; opacity: 0.72; }
+.chip:hover { border-color: #ffffff; }
+.chip[aria-pressed="true"] { background: #ffffff; border-color: #ffffff; color: #16142a; font-weight: 600; }
+.hint { margin: 0.6rem 0 0; font-size: 0.9375rem; color: var(--soft); }
 .hint:empty { display: none; }
 
-/* Every bridge */
-.all { border-top: 1.5px solid color-mix(in oklab, var(--ink) 30%, transparent); padding-top: 0.9rem; }
-.all summary { cursor: pointer; font-weight: 700; width: fit-content; }
-.table-wrap { overflow-x: auto; margin-top: 0.8rem; }
-table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
-th, td { text-align: left; padding: 0.55rem 0.9rem 0.55rem 0; line-height: 1.25; border-bottom: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); vertical-align: top; }
-th { font-weight: 600; opacity: 0.72; }
-td.num, th.num { text-align: right; white-space: nowrap; }
-tbody th { opacity: 1; font-weight: 700; min-width: 9.5rem; }
-tr.is-best td, tr.is-best th { font-weight: 800; }
-
-/* Footer */
-.foot { margin-top: 2.5rem; font-size: 0.875rem; opacity: 0.72; max-width: 46em; }
+.foot { margin-top: 3rem; max-width: 34rem; font-size: 0.875rem; color: var(--soft); }
 .foot p { margin: 0 0 0.35rem; }
-.foot a { color: inherit; text-underline-offset: 0.2em; }
 
-/* No answer to give (southbound for now) */
-body[data-dir="south"] .choices { display: none; }
-body[data-dir="south"] .spans li { opacity: 0.6; }
-body[data-dir="south"] .water { height: 9rem; min-height: 0; flex: none; }
-body[data-dir="south"] .bridge { font-size: clamp(3.4rem, 15vw, 8.5rem); line-height: 0.88; }
-
-/* Wide screens: the answer on the left, the river on the right */
 @media (min-width: 60rem) {
-  main {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    grid-template-areas: "dir river" "answer river" "choices river" "all all";
-    column-gap: clamp(2.5rem, 6vw, 6rem);
-    grid-template-rows: auto auto 1fr auto;
-  }
-  .direction { grid-area: dir; }
-  .answer { grid-area: answer; }
-  .river { grid-area: river; margin-inline: 0; align-self: stretch; display: flex; flex-direction: column; padding-top: 0.5rem; }
-  .water { flex: 1; height: auto; min-height: 26rem; max-height: 34rem; }
-  .spans .name { font-size: 0.9375rem; }
-  .spans .mins { font-size: 3rem; }
-  .choices { grid-area: choices; }
-  .all { grid-area: all; }
+  .mark { font-size: 1.25rem; }
+  .lead { font-size: 1.375rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { transition: none; }
   .bridge.swap span { animation: none; }
-  .spans li, .chip { transition: none; }
-}
-
-@media (max-width: 34rem) {
-  table { font-size: 0.875rem; }
-  th:last-child, td:last-child { padding-right: 0; }
+  .bridges .fill, .chip { transition: none; }
 }

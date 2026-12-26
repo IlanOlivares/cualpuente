@@ -3,35 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>¿Cuál puente? El mejor puente para cruzar ahorita</title>
-<meta name="description" content="El mejor puente para cruzar entre Juárez y El Paso ahorita, con los tiempos de espera de CBP. Which bridge to take between Juárez and El Paso right now.">
+<title>¿Cuál puente? El mejor puente para cruzar a El Paso ahorita</title>
+<meta name="description" content="El mejor puente para cruzar de Juárez a El Paso ahorita, con los tiempos de espera de CBP. Which bridge to take from Juárez into El Paso right now.">
 <meta property="og:title" content="¿Cuál puente?">
-<meta property="og:description" content="El mejor puente para cruzar entre Juárez y El Paso, ahorita.">
+<meta property="og:description" content="El mejor puente para cruzar de Juárez a El Paso, ahorita.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cualpuente.com/">
-<meta name="theme-color" content="#bfe8d2">
+<meta name="theme-color" content="#2b2a5e">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/sofia-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
-<div class="page">
 
+<div class="sky" aria-hidden="true">
+  <div class="stars"></div>
+  <div class="sun"></div>
+  <svg class="ridge" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice">
+    <path class="ridge-far" d="M0 110 L60 92 L120 104 L190 60 L250 88 L320 50 L390 84 L470 40 L540 78 L610 58 L690 96 L770 64 L850 92 L930 70 L1010 100 L1090 78 L1200 104 L1200 320 L0 320 Z"/>
+    <path class="ridge-near" d="M0 150 L80 126 L160 142 L240 112 L330 138 L410 120 L500 150 L590 124 L680 146 L770 128 L860 152 L950 130 L1040 148 L1120 132 L1200 146 L1200 320 L0 320 Z"/>
+  </svg>
+</div>
+
+<div class="page">
   <header class="top">
     <a class="mark" href="./" aria-label="¿Cuál puente?">¿cuál puente?</a>
     <div class="lang" role="group" aria-label="Idioma / Language">
-      <button type="button" data-lang="es" aria-pressed="true">Español</button>
-      <button type="button" data-lang="en" aria-pressed="false">English</button>
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
   </header>
 
   <main>
-    <div class="direction" role="group" data-label="direction">
-      <button type="button" data-dir="north" aria-pressed="true"></button>
-      <button type="button" data-dir="south" aria-pressed="false"></button>
-    </div>
-
     <section class="answer" aria-live="polite" aria-atomic="true">
       <p class="lead" id="lead"></p>
       <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
@@ -40,44 +43,27 @@
       <p class="fresh" id="fresh"></p>
     </section>
 
-    <section class="river" id="river">
-      <ol class="spans" id="spans"></ol>
-      <div class="water">
-        <canvas id="flow" aria-hidden="true"></canvas>
-        <span class="bank bank-north">El Paso</span>
-        <span class="bank bank-south">Juárez</span>
-      </div>
-    </section>
+    <ol class="bridges" id="bridges"></ol>
 
-    <section class="choices" id="choices">
-      <fieldset class="chips" id="modes">
+    <section class="choices">
+      <fieldset class="chips">
         <legend id="modes-legend"></legend>
         <div class="chip-row" id="mode-row"></div>
       </fieldset>
-      <fieldset class="chips" id="origins">
+      <fieldset class="chips">
         <legend id="origins-legend"></legend>
         <div class="chip-row" id="origin-row"></div>
         <p class="hint" id="origin-hint"></p>
       </fieldset>
     </section>
-
-    <details class="all" id="all">
-      <summary id="all-summary"></summary>
-      <div class="table-wrap">
-        <table>
-          <thead><tr id="all-head"></tr></thead>
-          <tbody id="all-body"></tbody>
-        </table>
-      </div>
-    </details>
   </main>
 
   <footer class="foot">
     <p id="foot-source"></p>
     <p id="foot-note"></p>
   </footer>
-
 </div>
+
 <script type="module" src="assets/app.js"></script>
 </body>
 </html>
