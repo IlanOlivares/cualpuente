@@ -13,7 +13,7 @@
     "ios": {
       "bundleIdentifier": "com.cualpuente.app",
       "supportsTablet": false,
-      "infoPlist": { "CFBundleDevelopmentRegion": "es", "CFBundleAllowMixedLocalizations": true },
+      "infoPlist": { "CFBundleDevelopmentRegion": "es", "CFBundleAllowMixedLocalizations": true, "ITSAppUsesNonExemptEncryption": false },
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyCollectedDataTypes": [
