@@ -343,6 +343,47 @@ function paintSky() {
   if (meta) meta.content = mix(from.sky[0], to.sky[0], t);
 }
 
+/* ---------- Motion ---------- */
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const MOVING = '.ask:not([hidden]) :is(.step, h1, .sub, .primary-button, .label, .option, .link, .hint), '
+  + '.home:not([hidden]) :is(.choice, .lead, .bridge, .wait, .trend, .fresh, .cue)';
+let moving = false;
+let arrived = false;
+let settle;
+
+// Bring the visible screen in, one line after another.
+function arrive() {
+  arrived = true;
+  $('home').classList.add('ready');
+  if (calm.matches) return;
+  clearTimeout(settle);
+  const parts = [...document.querySelectorAll(MOVING)].filter((node) => node.offsetParent !== null && node.textContent.trim());
+  parts.forEach((node) => node.classList.remove('in'));
+  void root.offsetWidth;
+  parts.forEach((node, i) => {
+    node.style.setProperty('--d', `${Math.min(i * 45, 400)}ms`);
+    node.classList.add('in');
+  });
+  $('more').classList.remove('in'); void $('more').offsetWidth; $('more').classList.add('in');
+  settle = setTimeout(() => document.querySelectorAll('.in').forEach((node) => node.classList.remove('in')), 1400);
+}
+
+// Change screens: the old one leaves quietly, then the new one arrives.
+function go(change) {
+  if (moving) return;
+  if (calm.matches) { change(); scrollTo(0, 0); return; }
+  moving = true;
+  root.classList.add('leaving');
+  setTimeout(() => {
+    change();
+    scrollTo(0, 0);
+    root.classList.remove('leaving');
+    arrive();
+    moving = false;
+  }, 170);
+}
+
 /* ---------- Render ---------- */
 
 let lastName = null;
@@ -354,7 +395,7 @@ function setName(text) {
     span.textContent = text;
     h1.classList.remove('swap');
     void h1.offsetWidth;
-    if (lastName !== null) h1.classList.add('swap');
+    if (lastName !== null && !moving) h1.classList.add('swap');
     lastName = text;
   }
   fit();
@@ -427,12 +468,13 @@ function drawChart(id) {
 }
 
 function finishQuestion() {
-  if (state.onboarding && state.ask === 'mode') { state.ask = 'origin'; }
-  else { state.ask = null; state.onboarding = false; }
-  state.selected = null;
-  save();
-  render();
-  scrollTo(0, 0);
+  go(() => {
+    if (state.onboarding && state.ask === 'mode') { state.ask = 'origin'; }
+    else { state.ask = null; state.onboarding = false; }
+    state.selected = null;
+    save();
+    render();
+  });
 }
 
 function renderAsk(t) {
@@ -462,10 +504,16 @@ function renderAsk(t) {
     );
     $('ask-note').textContent = t.privacy;
   }
-  if (!first) body.append(button('link', null, () => { state.ask = null; render(); }, t.cancel));
+  if (!first) body.append(button('link', null, () => go(() => { state.ask = null; render(); }), t.cancel));
 }
 
 function render() {
+  paint();
+  // The first time there is something to show, bring it in.
+  if (!arrived && !moving && (state.ask || state.kind)) arrive();
+}
+
+function paint() {
   const t = T[state.lang];
   root.lang = state.lang;
   document.title = t.title;
@@ -562,6 +610,8 @@ function render() {
     return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => {
       state.selected = r.id;
       render();
+      const shown = $('detail');
+      shown.classList.remove('swap'); void shown.offsetWidth; shown.classList.add('swap');
       $('detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }, dot, label, total, chevron('M5 3 L9 7 L5 11'));
   }));
@@ -636,8 +686,8 @@ function locate() {
 $('see-others').addEventListener('click', () => {
   $('others').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 });
-$('pick-mode').addEventListener('click', () => { state.ask = 'mode'; render(); scrollTo(0, 0); });
-$('pick-origin').addEventListener('click', () => { state.ask = 'origin'; state.geoFailed = false; render(); scrollTo(0, 0); });
+$('pick-mode').addEventListener('click', () => go(() => { state.ask = 'mode'; render(); }));
+$('pick-origin').addEventListener('click', () => go(() => { state.ask = 'origin'; state.geoFailed = false; render(); }));
 
 $('share').addEventListener('click', async () => {
   if (!state.answer) return;

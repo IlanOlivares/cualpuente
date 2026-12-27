@@ -251,6 +251,35 @@ p { margin: 0; }
   .first { padding-top: 2.25rem; }
 }
 
+/* ---------- Motion ----------
+   One movement, used everywhere: a short rise out of nothing. Screens leave
+   quickly and arrive line by line. */
+
+@keyframes arrive { from { opacity: 0; transform: translateY(0.7rem); } to { opacity: 1; transform: none; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+.sky { animation: appear 0.9s ease both; }
+
+.in { animation: arrive 0.6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0ms); }
+.more.in { animation: appear 0.6s ease 0.3s both; }
+
+.leaving .ask, .leaving .home, .leaving .more { opacity: 0; transform: translateY(-0.4rem); transition: opacity 0.16s ease, transform 0.16s ease; }
+
+/* Until the first reading is in, only a quiet line shows, and only if it is slow. */
+.home:not(.ready) :is(.choices, .bridge, .wait, .trend, .fresh, .cue) { visibility: hidden; }
+.home:not(.ready) .lead { animation: appear 0.4s ease 0.5s both; }
+
+#detail.swap > * { animation: appear 0.4s ease both; }
+details[open] > p { animation: appear 0.3s ease both; }
+
+.option, .row, .choice, .cue, .action, .primary-button, .link, .lang a { transition: opacity 0.15s ease; }
+:is(.option, .row, .choice, .cue, .action, .primary-button, .link):active { opacity: 0.6; }
+:is(.option, .row) svg { transition: transform 0.2s ease, opacity 0.2s ease; }
+@media (hover: hover) {
+  :is(.option, .row):hover svg { transform: translateX(3px); opacity: 1; }
+  .lang a:hover, .choice:hover, .cue:hover, .link:hover { opacity: 0.8; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bridge.swap span { animation: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
