@@ -30,21 +30,37 @@
     </div>
   </header>
 
-  <section class="answer" aria-live="polite" aria-atomic="true">
-    <p class="lead" id="lead"></p>
-    <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
-    <p class="wait" id="wait"></p>
-    <p class="trend" id="trend"></p>
-    <p class="fresh" id="fresh"></p>
+  <section class="ask" id="ask" hidden>
+    <p class="step" id="ask-step"></p>
+    <h1 id="ask-title"></h1>
+    <p class="sub" id="ask-sub"></p>
+    <div id="ask-body"></div>
+    <p class="hint" id="ask-note"></p>
   </section>
 
-  <div class="dock">
-    <div class="strip" id="strip" role="group"></div>
-    <div class="segments" id="modes" role="group"></div>
+  <div class="home" id="home">
+    <div class="choices">
+      <button type="button" class="choice" id="pick-mode"></button>
+      <button type="button" class="choice" id="pick-origin"></button>
+    </div>
+
+    <section class="answer" aria-live="polite" aria-atomic="true">
+      <p class="lead" id="lead"></p>
+      <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
+      <p class="wait" id="wait"></p>
+      <p class="trend" id="trend"></p>
+      <p class="fresh" id="fresh"></p>
+      <p class="estimate" id="estimate"></p>
+    </section>
   </div>
 </div>
 
-<main class="more">
+<main class="more" id="more">
+  <section id="others" hidden>
+    <h2 id="others-title"></h2>
+    <div class="rows" id="rows"></div>
+  </section>
+
   <section id="detail" hidden>
     <h2 id="detail-title"></h2>
     <p class="sub" id="detail-sub"></p>
@@ -55,12 +71,6 @@
   <section id="lanes" hidden>
     <h2 id="lanes-title"></h2>
     <dl class="lanes" id="lanes-list"></dl>
-  </section>
-
-  <section>
-    <h2 id="origins-title"></h2>
-    <div class="chip-row" id="origin-row"></div>
-    <p class="hint" id="origin-hint"></p>
   </section>
 
   <section class="actions">

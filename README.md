@@ -6,20 +6,18 @@ Site: https://cualpuente.com
 
 ## What it does
 
-The first screen is the answer and nothing else:
+On a first visit it asks two things, once, because both change the answer: how you cross (general lanes, Ready Lane, SENTRI or on foot) and where in Juárez you are leaving from. Both are remembered and can be changed from the top of the screen.
 
-- The best bridge for how you cross: general lanes, Ready Lane, SENTRI or on foot.
-- Whether that line is growing or shrinking, and how old the reading is.
-- All five bridges in one row. Tap one to see its details.
+Then, on every visit:
 
-Below the first screen, for the chosen bridge:
-
-- Today's line as a chart, lanes open, hours and any CBP notice.
-- The same bridge by every lane type.
-- A starting area or your location, to count the drive to each bridge.
+- The best bridge, with the wait on a green, amber or red background.
+- The drive to that bridge, whether the line is growing or shrinking, and how old the reading is.
+- The other bridges, each with one total. Tap one for today's chart, lanes open, hours and any CBP notice.
 - Share, and Add to Home Screen.
 
-The first screen's colour is the sky over El Paso at that hour (dawn, day, sunset or night), worked out from the sun's position. Colour carries one other meaning only: the dot beside the wait is green, amber or red.
+Times are estimates and are labelled as such under the answer and in the footer.
+
+The first screen's colour is the sky over El Paso at that hour (dawn, day, sunset or night), worked out from the sun's position. Colour carries one other meaning only: how long the line is.
 
 It covers crossing into El Paso only. Nobody publishes live waits for crossing into Juárez.
 

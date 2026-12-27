@@ -26,9 +26,9 @@
   --panel: rgba(18, 10, 28, 0.32);
   --on-white: #16142a;
 
-  --short: #22a565;
+  --short: #178a52;
   --medium: #f5a524;
-  --long: #e5484d;
+  --long: #d93a3f;
 
   --pad: 1.5rem;
   --col: 27rem;
@@ -97,6 +97,7 @@ p { margin: 0; }
 
 .answer {
   flex: 1;
+  min-height: 24rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -123,15 +124,18 @@ p { margin: 0; }
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.3rem 0.9rem 0.3rem 0.7rem;
+  padding: 0.35rem 1.1rem;
   border-radius: 999px;
   background: #ffffff;
   color: var(--on-white);
-  font-size: 1.375rem;
+  font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.3;
 }
+.pill[data-status="short"] { background: var(--short); color: #ffffff; }
+.pill[data-status="medium"] { background: var(--medium); color: var(--on-white); }
+.pill[data-status="long"] { background: var(--long); color: #ffffff; }
 .dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; flex: none; background: #9a9a9a; }
 .dot[data-status="short"] { background: var(--short); }
 .dot[data-status="medium"] { background: var(--medium); }
@@ -140,36 +144,79 @@ p { margin: 0; }
 .trend svg { flex: none; }
 .fresh { margin-top: 0.35rem; font-size: 0.875rem; font-weight: 500; }
 .fresh.is-old { font-weight: 700; }
-.wait:empty, .trend:empty, .fresh:empty { display: none; }
+.wait .drive { flex-basis: 100%; }
+.estimate { margin-top: 0.2rem; font-size: 0.8125rem; color: var(--soft); }
+.wait:empty, .trend:empty, .fresh:empty, .estimate:empty { display: none; }
 
-/* The five bridges and the lane switch, docked at the bottom of the screen. */
-.dock { display: grid; gap: 0.75rem; }
-.strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 4px; border-radius: 1.25rem; background: var(--panel); }
-.strip:empty { display: none; }
-.strip button {
-  min-height: 3.6rem;
-  padding: 0.5rem 1px;
-  border-radius: 1rem;
-  text-align: center;
-  line-height: 1.15;
-  border: 1.5px solid transparent;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+/* Your two choices, always at the top and always changeable. */
+.home { flex: 1; display: flex; flex-direction: column; }
+.choices { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.choice {
+  min-height: 3rem;
+  padding: 0 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: var(--panel);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
 }
-.strip .mins { display: block; font-size: 1.375rem; font-weight: 500; letter-spacing: -0.03em; }
-.strip .name { display: block; margin-top: 0.1rem; font-size: 0.75rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.strip button.is-off { color: var(--soft); }
-.strip button.is-best { background: #ffffff; color: var(--on-white); }
-.strip button.is-best .mins, .strip button.is-best .name { font-weight: 600; }
-.strip button[aria-pressed="true"]:not(.is-best) { border-color: rgba(255, 255, 255, 0.85); }
+.choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice svg { flex: none; }
 
-.segments { display: grid; grid-template-columns: 1fr 1.4fr 1fr 0.9fr; padding: 4px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.5); background: var(--panel); }
-.segments button { min-height: 2.75rem; border-radius: 999px; font-size: 0.9375rem; transition: background-color 0.2s ease, color 0.2s ease; }
-.segments button[aria-pressed="true"] { background: #ffffff; color: var(--on-white); font-weight: 600; }
+/* The two questions: asked once, and again whenever you tap a choice. */
+.ask { flex: 1; display: flex; flex-direction: column; padding: 3rem 0 0.5rem; }
+.ask[hidden], .home[hidden] { display: none; }
+.ask .step { font-size: 0.9375rem; color: var(--soft); }
+.ask h1 { margin: 0.35rem 0 0; font-size: 2.75rem; line-height: 1.02; font-weight: 600; letter-spacing: -0.045em; }
+.ask .sub { margin-top: 0.6rem; font-size: 1.0625rem; }
+.ask .sub:empty, .ask .step:empty { display: none; }
+#ask-body { margin-top: 1.75rem; display: grid; gap: 0.75rem; }
+.option {
+  min-height: 5.1rem;
+  padding: 0.6rem 1.25rem;
+  text-align: left;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: var(--panel);
+}
+.option strong { display: block; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.03em; }
+.option small { display: block; font-size: 0.9375rem; color: var(--soft); }
+.option[aria-pressed="true"] { background: #ffffff; color: var(--on-white); border-color: #ffffff; }
+.option[aria-pressed="true"] small { color: #4a4860; }
+.option.big { min-height: 4.2rem; text-align: center; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+.option.primary { background: #ffffff; color: var(--on-white); border-color: #ffffff; }
+.zones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.ask .label { margin-top: 0.4rem; font-size: 0.9375rem; color: var(--soft); }
+.link { justify-self: start; min-height: 3rem; font-size: 1.0625rem; text-decoration: underline; text-underline-offset: 0.25em; }
+.ask .hint { margin-top: auto; padding-top: 1.5rem; }
 
 /* ---------- Below the fold ---------- */
 
 .more { max-width: calc(var(--col) + var(--pad) * 2); margin: 0 auto; padding: 2.75rem var(--pad) 2.5rem; display: grid; gap: 2.75rem; }
 .sub { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--soft); }
+
+.rows { margin-top: 0.6rem; border-top: 1px solid var(--line); }
+.row {
+  width: 100%;
+  min-height: 3.9rem;
+  display: grid;
+  grid-template-columns: 0.8rem minmax(0, 1fr) auto 0.9rem;
+  align-items: center;
+  gap: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.row .name { display: block; font-size: 1.125rem; font-weight: 600; }
+.row .parts { display: block; font-size: 0.875rem; color: var(--soft); }
+.row .total { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+.row.is-off { color: var(--soft); }
+.row.is-off .total { font-size: 0.9375rem; font-weight: 400; }
+.row[aria-pressed="true"] .name { text-decoration: underline; text-underline-offset: 0.2em; }
 
 .chart { margin-top: 0.9rem; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -216,7 +263,10 @@ p { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .bridge.swap span { animation: none; }
-  .strip button, .segments button, .chip { transition: none; }
+  .chip { transition: none; }
 }
 
 #detail { scroll-margin-top: 1.5rem; }
+
+/* Leave a hint of the list below the answer. */
+.first:has(.home:not([hidden])) { min-height: 86vh; min-height: 86dvh; }

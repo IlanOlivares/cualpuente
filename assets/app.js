@@ -26,7 +26,7 @@ const T = {
     lane: { car: 'en carril general', ready: 'en Ready Lane', sentri: 'en SENTRI', walk: 'a pie' },
     line: (lane) => `de fila ${lane}`,
     noLine: 'Sin fila',
-    drive: (m) => `, más unos ${m} min para llegar`,
+    drive: (m) => `Más unos ${m} min de camino`,
     trendUp: (d) => `Subiendo: ${d} min más que hace una hora`,
     trendDown: (d) => `Bajando: ${d} min menos que hace una hora`,
     trendFlat: 'Estable desde hace una hora',
@@ -39,9 +39,23 @@ const T = {
     failLead: 'No pudimos leer los tiempos de CBP',
     failName: 'Sin conexión',
     failWait: 'Lo intentamos de nuevo en un minuto.',
-    bridges: 'Puentes',
     modes: '¿Cómo cruzas?',
-    mode: { car: 'General', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'A pie' },
+    mode: { car: 'Carril general', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'A pie' },
+    modeSub: { car: 'En carro, con pasaporte o visa', ready: 'En carro, con tarjeta con chip', sentri: 'En carro, con membresía SENTRI', walk: 'Cruzo caminando' },
+    step: (n) => `Pregunta ${n} de 2`,
+    remember: 'Lo recordamos para la próxima vez. Lo puedes cambiar cuando quieras.',
+    originSub: 'Así contamos también el camino al puente.',
+    zones: 'O elige una zona de Juárez',
+    skip: 'Saltar por ahora',
+    noOrigin: 'Sin punto de partida',
+    privacy: 'Tu ubicación se queda en tu teléfono. No la guardamos.',
+    cancel: 'Cancelar',
+    from: (name) => `Desde ${name}`,
+    fromGeo: 'Desde mi ubicación',
+    fromAny: 'Punto de partida',
+    others: 'Los otros puentes',
+    parts: (w, d) => `${w} de fila, ${d} de camino`,
+    estimate: 'Tiempos estimados, no garantizados.',
     state: { closed: 'Cerrado', na: 'No aplica', pending: 'Sin lectura' },
     today: (name) => `${name} hoy`,
     todaySub: (lane, time) => `La fila ${lane} desde las ${time}`,
@@ -54,9 +68,7 @@ const T = {
     hours24: '24 horas',
     otherLanes: 'Con otro carril',
     origins: '¿De dónde sales?',
-    geo: 'Mi ubicación',
-    hintNone: 'Elige una zona y contamos también el camino al puente.',
-    hintSet: 'El camino es un cálculo aproximado, no tráfico en vivo.',
+    geo: 'Usar mi ubicación',
     hintGeoFail: 'No pudimos ver tu ubicación. Elige una zona.',
     share: 'Compartir',
     shareText: (name, wait, lane) => `¿Cuál puente? Ahorita: ${name}, ${wait} ${lane}.`,
@@ -66,7 +78,7 @@ const T = {
     min: 'min',
     h: 'h',
     source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. CBP los actualiza más o menos cada hora.',
-    note: 'Son estimados y cambian rápido. ¿Cuál puente? no es parte de CBP ni de ningún gobierno.',
+    note: 'Los tiempos son estimados y cambian rápido; no están garantizados. El tiempo de camino es un cálculo aproximado, no tráfico en vivo. Confirma antes de salir. ¿Cuál puente? no es parte de CBP ni de ningún gobierno.',
     langLabel: 'Idioma',
   },
   en: {
@@ -76,7 +88,7 @@ const T = {
     lane: { car: 'in the general lanes', ready: 'in the Ready Lane', sentri: 'in SENTRI', walk: 'on foot' },
     line: (lane) => `in line ${lane}`,
     noLine: 'No line',
-    drive: (m) => `, plus about ${m} min to get there`,
+    drive: (m) => `Plus about ${m} min to get there`,
     trendUp: (d) => `Growing: ${d} min longer than an hour ago`,
     trendDown: (d) => `Shrinking: ${d} min shorter than an hour ago`,
     trendFlat: 'Steady for the past hour',
@@ -89,9 +101,23 @@ const T = {
     failLead: "We couldn't read CBP's wait times",
     failName: 'Offline',
     failWait: 'Trying again in a minute.',
-    bridges: 'Bridges',
     modes: 'How are you crossing?',
-    mode: { car: 'General', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'On foot' },
+    mode: { car: 'General lanes', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'On foot' },
+    modeSub: { car: 'By car, with a passport or visa', ready: 'By car, with a chip-enabled card', sentri: 'By car, with a SENTRI membership', walk: 'Walking across' },
+    step: (n) => `Question ${n} of 2`,
+    remember: "We'll remember it for next time. You can change it whenever you like.",
+    originSub: 'So we can count the drive to the bridge too.',
+    zones: 'Or pick an area of Juárez',
+    skip: 'Skip for now',
+    noOrigin: 'No starting point',
+    privacy: "Your location stays on your phone. We don't store it.",
+    cancel: 'Cancel',
+    from: (name) => `From ${name}`,
+    fromGeo: 'From my location',
+    fromAny: 'Starting point',
+    others: 'The other bridges',
+    parts: (w, d) => `${w} in line, ${d} driving`,
+    estimate: 'Estimated times, not guaranteed.',
     state: { closed: 'Closed', na: 'Not offered', pending: 'No reading' },
     today: (name) => `${name} today`,
     todaySub: (lane, time) => `The line ${lane} since ${time}`,
@@ -104,9 +130,7 @@ const T = {
     hours24: '24 hours',
     otherLanes: 'By another lane',
     origins: 'Where are you leaving from?',
-    geo: 'My location',
-    hintNone: "Pick an area and we'll count the drive to the bridge too.",
-    hintSet: 'The drive is a rough estimate, not live traffic.',
+    geo: 'Use my location',
     hintGeoFail: "We couldn't see your location. Pick an area.",
     share: 'Share',
     shareText: (name, wait, lane) => `¿Cuál puente? Right now: ${name}, ${wait} ${lane}.`,
@@ -116,7 +140,7 @@ const T = {
     min: 'min',
     h: 'h',
     source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. CBP updates them about once an hour.',
-    note: 'Times are estimates and change quickly. ¿Cuál puente? is not part of CBP or any government.',
+    note: 'Times are estimates and change quickly; they are not guaranteed. Drive time is a rough calculation, not live traffic. Check before you leave. ¿Cuál puente? is not part of CBP or any government.',
     langLabel: 'Language',
   },
 };
@@ -132,6 +156,10 @@ const state = {
     : saved.lang || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es'),
   mode: MODES.includes(params.get('mode')) ? params.get('mode') : MODES.includes(saved.mode) ? saved.mode : 'car',
   origin: params.has('from') ? params.get('from') : saved.origin || null,
+  // First visit: ask how they cross, then where from. Later: null, or the one
+  // question being changed.
+  ask: (saved.asked || params.has('mode')) ? null : 'mode',
+  onboarding: !(saved.asked || params.has('mode')),
   selected: null, // the bridge whose details show below; the best one unless tapped
   geo: null,
   geoFailed: false,
@@ -144,7 +172,7 @@ const state = {
 function save() {
   try {
     localStorage.setItem('cp:prefs', JSON.stringify({
-      lang: state.lang, mode: state.mode, origin: state.origin === 'geo' ? null : state.origin,
+      lang: state.lang, mode: state.mode, origin: state.origin, asked: !state.onboarding,
     }));
   } catch { /* private mode: nothing to remember */ }
 }
@@ -318,13 +346,20 @@ function fit() {
   h1.style.setProperty('--fit', `${size.toFixed(1)}px`);
 }
 
-function toggle(label, pressed, onClick, className) {
-  const b = el('button', className, label);
+function button(className, pressed, onClick, ...children) {
+  const b = el('button', className);
   b.type = 'button';
-  b.setAttribute('aria-pressed', String(pressed));
+  if (pressed !== null) b.setAttribute('aria-pressed', String(pressed));
   b.addEventListener('click', onClick);
+  b.append(...children);
   return b;
 }
+
+const chevron = (d) => {
+  const icon = svg('svg', { width: 14, height: 14, viewBox: '0 0 14 14', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+  icon.append(svg('path', { d }));
+  return icon;
+};
 
 function waitWords(min) {
   const t = T[state.lang];
@@ -363,6 +398,45 @@ function drawChart(id) {
   $('detail-sub').textContent = t.todaySub(t.lane[state.mode], clock(new Date(t0).toISOString()));
 }
 
+function finishQuestion() {
+  if (state.onboarding && state.ask === 'mode') { state.ask = 'origin'; }
+  else { state.ask = null; state.onboarding = false; }
+  state.selected = null;
+  save();
+  render();
+  scrollTo(0, 0);
+}
+
+function renderAsk(t) {
+  const first = state.onboarding;
+  const body = $('ask-body');
+  if (state.ask === 'mode') {
+    $('ask-step').textContent = first ? t.step(1) : '';
+    $('ask-title').textContent = t.modes;
+    $('ask-sub').textContent = '';
+    body.replaceChildren(...MODES.map((m) => button('option', first ? null : state.mode === m, () => {
+      state.mode = m; finishQuestion();
+    }, el('strong', '', t.mode[m]), el('small', '', t.modeSub[m]))));
+    $('ask-note').textContent = t.remember;
+  } else {
+    $('ask-step').textContent = first ? t.step(2) : '';
+    $('ask-title').textContent = t.origins;
+    $('ask-sub').textContent = t.originSub;
+    const zones = el('div', 'zones');
+    zones.append(...ORIGINS.map((o) => button('option big', first ? null : state.origin === o.id, () => {
+      state.origin = o.id; state.geoFailed = false; finishQuestion();
+    }, o.name[state.lang])));
+    body.replaceChildren(
+      ...('geolocation' in navigator ? [button('option big primary', null, locate, t.geo)] : []),
+      el('p', 'label', state.geoFailed ? t.hintGeoFail : t.zones),
+      zones,
+      button('link', null, () => { state.origin = null; finishQuestion(); }, first ? t.skip : t.noOrigin),
+    );
+    $('ask-note').textContent = t.privacy;
+  }
+  if (!first) body.append(button('link', null, () => { state.ask = null; render(); }, t.cancel));
+}
+
 function render() {
   const t = T[state.lang];
   root.lang = state.lang;
@@ -373,40 +447,32 @@ function render() {
   });
   document.querySelector('.lang').setAttribute('aria-label', t.langLabel);
 
+  // A question takes over the screen; otherwise show the answer.
+  const asking = Boolean(state.ask);
+  $('ask').hidden = !asking;
+  $('home').hidden = asking;
+  $('more').hidden = asking;
+  if (asking) { renderAsk(t); return; }
+
   const origin = currentOrigin();
   const ranked = state.data ? rank(state.data, state.mode, origin) : [];
   const v = state.data ? verdict(ranked) : null;
   const byId = Object.fromEntries(ranked.map((r) => [r.id, r]));
   const shownId = byId[state.selected] ? state.selected : v ? v.best.id : null;
 
-  // Lane switch
-  const modes = $('modes');
-  modes.setAttribute('aria-label', t.modes);
-  modes.replaceChildren(...MODES.map((m) => toggle(t.mode[m], state.mode === m, () => {
-    state.mode = m; state.selected = null; save(); render();
-  })));
-
-  // The five bridges, best first. Tap one to see its details below.
-  const strip = $('strip');
-  strip.setAttribute('aria-label', t.bridges);
-  strip.replaceChildren(...ranked.map((r) => {
-    const name = bridgeById[r.id].name[state.lang];
-    const open = r.min !== null;
-    const b = toggle('', r.id === shownId, () => {
-      state.selected = r.id;
-      render();
-      $('detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    }, (v && v.best.id === r.id ? 'is-best ' : '') + (open ? '' : 'is-off'));
-    b.setAttribute('aria-label', `${name}: ${open ? `${r.min} ${t.min}` : t.state[r.state] || t.state.pending}`);
-    const short = (bridgeById[r.id].short || bridgeById[r.id].name)[state.lang];
-    b.append(el('span', 'mins', open ? String(r.min) : '–'), el('span', 'name', short));
-    return b;
-  }));
+  // The two choices
+  const originName = state.origin === 'geo' && state.geo ? t.fromGeo
+    : origin ? t.from(origin.name[state.lang]) : t.fromAny;
+  $('pick-mode').replaceChildren(el('span', '', t.mode[state.mode]), chevron('M3 5 L7 9 L11 5'));
+  $('pick-mode').setAttribute('aria-label', `${t.modes} ${t.mode[state.mode]}`);
+  $('pick-origin').replaceChildren(el('span', '', originName), chevron('M3 5 L7 9 L11 5'));
+  $('pick-origin').setAttribute('aria-label', `${t.origins} ${originName}`);
 
   // The answer
   const lead = $('lead'), wait = $('wait'), trend = $('trend'), fresh = $('fresh');
   fresh.className = 'fresh';
   fresh.textContent = '';
+  $('estimate').textContent = '';
   wait.replaceChildren();
   trend.replaceChildren();
 
@@ -426,12 +492,11 @@ function render() {
     lead.textContent = t.lead;
     setName(bridgeById[best.id].name[state.lang]);
 
-    const pill = el('span', 'pill');
-    const dot = el('span', 'dot');
-    dot.dataset.status = statusFor(best.min);
-    pill.append(dot, waitWords(best.min));
+    const pill = el('span', 'pill', waitWords(best.min));
+    pill.dataset.status = statusFor(best.min);
     const lane = t.lane[state.mode];
-    wait.append(pill, el('span', '', (best.min <= 2 ? lane : t.line(lane)) + (origin && best.drive ? t.drive(best.drive) : '')));
+    wait.append(pill, el('span', '', best.min <= 2 ? lane : t.line(lane)));
+    if (origin && best.drive) wait.append(el('span', 'drive', t.drive(best.drive)));
 
     // Is the line growing or shrinking? Compare with the reading about an hour before.
     if (best.at && state.kind === 'live') {
@@ -442,9 +507,8 @@ function render() {
         .sort((a, b) => Math.abs(a.gap - 60) - Math.abs(b.gap - 60))[0];
       if (before) {
         const d = best.min - before.v;
-        const arrow = svg('svg', { width: 14, height: 14, viewBox: '0 0 14 14', fill: 'none', stroke: '#ffffff', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
-        arrow.append(svg('path', { d: d >= 5 ? 'M3 10 L10 3 M5 3 H10 V8' : d <= -5 ? 'M3 4 L10 11 M5 11 H10 V6' : 'M2 7 H12' }));
-        trend.append(arrow, d >= 5 ? t.trendUp(d) : d <= -5 ? t.trendDown(-d) : t.trendFlat);
+        trend.append(chevron(d >= 5 ? 'M3 10 L10 3 M5 3 H10 V8' : d <= -5 ? 'M3 4 L10 11 M5 11 H10 V6' : 'M2 7 H12'),
+          d >= 5 ? t.trendUp(d) : d <= -5 ? t.trendDown(-d) : t.trendFlat);
       }
     }
 
@@ -456,7 +520,27 @@ function render() {
       fresh.textContent = (old ? t.old : t.fresh)(clock(best.at), ageText(age));
       if (old) fresh.classList.add('is-old');
     }
+    $('estimate').textContent = t.estimate;
   }
+
+  // The other bridges, best first. Tap one to see its details below.
+  const others = ranked.filter((r) => !v || r.id !== v.best.id);
+  $('others').hidden = !v || !others.length;
+  $('others-title').textContent = t.others;
+  $('rows').replaceChildren(...others.map((r) => {
+    const open = r.min !== null;
+    const dot = el('span', 'dot');
+    dot.dataset.status = open ? statusFor(r.min) : 'none';
+    const label = el('span');
+    label.append(el('span', 'name', bridgeById[r.id].name[state.lang]));
+    if (open && origin) label.append(el('span', 'parts', t.parts(r.min, r.drive)));
+    const total = el('span', 'total', open ? `${origin ? r.total : r.min} ${t.min}` : t.state[r.state] || t.state.pending);
+    return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => {
+      state.selected = r.id;
+      render();
+      $('detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }, dot, label, total, chevron('M5 3 L9 7 L5 11'));
+  }));
 
   // Details for the chosen bridge
   const detail = $('detail'), lanes = $('lanes');
@@ -489,17 +573,6 @@ function render() {
     }));
   }
 
-  // Starting point
-  $('origins-title').textContent = t.origins;
-  $('origin-row').replaceChildren(
-    ...ORIGINS.map((o) => toggle(o.name[state.lang], state.origin === o.id, () => {
-      state.origin = state.origin === o.id ? null : o.id;
-      state.geoFailed = false; state.selected = null; save(); render();
-    }, 'chip')),
-    ...('geolocation' in navigator ? [toggle(t.geo, state.origin === 'geo', locate, 'chip')] : []),
-  );
-  $('origin-hint').textContent = state.geoFailed ? t.hintGeoFail : origin ? t.hintSet : t.hintNone;
-
   // Share and install
   $('share').textContent = t.share;
   $('share').hidden = !v;
@@ -520,18 +593,20 @@ function render() {
 /* ---------- Location, sharing, installing ---------- */
 
 function locate() {
-  if (state.origin === 'geo') { state.origin = null; render(); return; }
   navigator.geolocation.getCurrentPosition((pos) => {
     state.geo = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     state.origin = 'geo';
     state.geoFailed = false;
-    state.selected = null;
-    render();
+    if (state.ask === 'origin') finishQuestion(); else render();
   }, () => {
     state.geoFailed = true;
+    if (state.origin === 'geo') state.origin = null;
     render();
   }, { maximumAge: 300000, timeout: 8000 });
 }
+
+$('pick-mode').addEventListener('click', () => { state.ask = 'mode'; render(); scrollTo(0, 0); });
+$('pick-origin').addEventListener('click', () => { state.ask = 'origin'; state.geoFailed = false; render(); scrollTo(0, 0); });
 
 $('share').addEventListener('click', async () => {
   if (!state.answer) return;
@@ -586,7 +661,8 @@ document.addEventListener('visibilitychange', () => {
   if (Date.now() - lastLoad > 60000) refresh();
 });
 
-if (state.origin === 'geo') state.origin = null;
+// A saved "my location" choice needs a fresh position each visit.
+if (state.origin === 'geo') { if ('geolocation' in navigator && !state.ask) locate(); else state.origin = null; }
 paintSky();
 render();
 refresh();
