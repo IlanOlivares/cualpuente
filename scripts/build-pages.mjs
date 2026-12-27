@@ -30,7 +30,9 @@ const pages = {
     A3: 'Todavía no hay una fuente pública y confiable de esos tiempos, así que por ahora sólo mostramos el cruce hacia El Paso.',
     NOSCRIPT: 'Esta página necesita JavaScript para mostrar los tiempos de espera.',
     FOOT_PRIVACY: 'Tu ubicación se queda en tu teléfono; no la guardamos. Contamos las visitas sin cookies.',
-    FOOT_CONTACT: '¿Algo no cuadra? Escríbenos:',
+    FOOT_CONTACT: '¿Ideas, o algo no cuadra? Escríbenos:',
+    FEEDBACK: '¿Qué le falta? Cuéntanos',
+    FEEDBACK_SUBJECT: 'Idea%20para%20cu%C3%A1lpuente',
   },
   en: {
     file: 'en/index.html',
@@ -55,7 +57,9 @@ const pages = {
     A3: 'There is no reliable public source for those waits yet, so for now the site only covers the crossing into El Paso.',
     NOSCRIPT: 'This page needs JavaScript to show the wait times.',
     FOOT_PRIVACY: 'Your location stays on your phone; we never store it. Visits are counted without cookies.',
-    FOOT_CONTACT: 'Something look off? Write to us:',
+    FOOT_CONTACT: 'Ideas, or something look off? Write to us:',
+    FEEDBACK: "What's missing? Tell us",
+    FEEDBACK_SUBJECT: 'Idea%20for%20cu%C3%A1lpuente',
   },
 };
 

@@ -512,6 +512,27 @@ function waitWords(min) {
   return min <= 2 ? t.noLine : dur(min);
 }
 
+// A smooth line through the points that never swings past them (a monotone
+// cubic), so a jump between two readings reads as a slope, not a spike.
+function smooth(pts) {
+  const p = pts.filter((q, i) => i === pts.length - 1 || pts[i + 1][0] - q[0] > 0.5);
+  const n = p.length;
+  if (n < 3) return p.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('');
+  const dx = [], slope = [], m = [];
+  for (let i = 0; i < n - 1; i += 1) { dx[i] = p[i + 1][0] - p[i][0]; slope[i] = (p[i + 1][1] - p[i][1]) / dx[i]; }
+  m[0] = slope[0]; m[n - 1] = slope[n - 2];
+  for (let i = 1; i < n - 1; i += 1) {
+    m[i] = slope[i - 1] * slope[i] <= 0 ? 0
+      : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / slope[i - 1] + (dx[i] + 2 * dx[i - 1]) / slope[i]);
+  }
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i += 1) {
+    const h = dx[i] / 3;
+    d += `C${(p[i][0] + h).toFixed(1)} ${(p[i][1] + m[i] * h).toFixed(1)} ${(p[i + 1][0] - h).toFixed(1)} ${(p[i + 1][1] - m[i + 1] * h).toFixed(1)} ${p[i + 1][0].toFixed(1)} ${p[i + 1][1].toFixed(1)}`;
+  }
+  return d;
+}
+
 function drawChart(id) {
   const t = T[state.lang];
   const box = $('chart');
@@ -547,15 +568,13 @@ function drawChart(id) {
     svg('path', { d: `M0 ${base} H${W}`, stroke: 'rgba(255,255,255,0.28)', 'stroke-width': 1 }),
   );
   if (norm) {
-    let d = '', pen = false;
-    norm.list.forEach((v, h) => {
-      if (v === null) { pen = false; return; }
-      d += `${pen ? 'L' : 'M'}${(((h + 0.5) / 24) * W).toFixed(1)} ${y(v).toFixed(1)}`;
-      pen = true;
-    });
+    // Closed hours break the line into runs; each run is smoothed on its own.
+    const runs = [[]];
+    norm.list.forEach((v, h) => { if (v === null) runs.push([]); else runs[runs.length - 1].push([((h + 0.5) / 24) * W, y(v)]); });
+    const d = runs.filter((r) => r.length > 1).map(smooth).join('');
     chart.append(svg('path', { d, fill: 'none', stroke: 'rgba(255,255,255,0.4)', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   }
-  if (xy.length > 1) chart.append(svg('polyline', { points: xy.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  if (xy.length > 1) chart.append(svg('path', { d: smooth(xy), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   if (last) chart.append(svg('circle', { cx: xy[xy.length - 1][0].toFixed(1), cy: xy[xy.length - 1][1].toFixed(1), r: 5, fill: `var(--${statusFor(last.v)})`, stroke: '#ffffff', 'stroke-width': 2 }));
 
   // Labels sit over the drawing as text, so they stay one size on every screen.
@@ -858,10 +877,19 @@ document.querySelectorAll('.lang a').forEach((a) => a.addEventListener('click', 
 }));
 
 let resizeTimer;
+let lastWidth = innerWidth;
 addEventListener('resize', () => {
+  // A phone fires this while scrolling, as its address bar hides. Only a change
+  // in width can change how the bridge name fits.
+  if (innerWidth === lastWidth) return;
+  lastWidth = innerWidth;
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(fit, 80);
 });
+if ('IntersectionObserver' in window) {
+  const sky = document.querySelector('.sky');
+  new IntersectionObserver(([entry]) => sky.classList.toggle('resting', !entry.isIntersecting)).observe(sky);
+}
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
 let lastLoad = 0;
