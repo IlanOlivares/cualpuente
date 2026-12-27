@@ -323,10 +323,12 @@ function hourChange(id, at, min) {
 // night, dawn, day or sunset, blended by how high the sun is.
 
 const SKIES = {
-  night: { sky: ['#0c1230', '#131a42', '#1a2250', '#20285a', '#141a3e'], ground: '#0a0e24', glow: [110, 125, 220, 0.2] },
-  dusk: { sky: ['#191b46', '#46296a', '#8f3d6a', '#b5525c', '#4f2748'], ground: '#1a0f22', glow: [240, 150, 90, 0.6] },
-  dawn: { sky: ['#1f2a5c', '#4f4a86', '#96607f', '#c07a6c', '#4a3350'], ground: '#1c1428', glow: [250, 190, 130, 0.55] },
-  day: { sky: ['#123a74', '#1c549a', '#2a6cb0', '#3a7cbc', '#1c4474'], ground: '#0f2444', glow: [170, 210, 245, 0.4] },
+  // Five colours from the top of the sky to the horizon, the ground below it,
+  // the light at the horizon (glow) and a second, softer light higher up (bloom).
+  night: { sky: ['#070b1f', '#0c1233', '#141b4a', '#1d2460', '#141940'], ground: '#080b1c', glow: [96, 112, 225, 0.30], bloom: [140, 92, 205, 0.20] },
+  dusk: { sky: ['#141a44', '#3b2a6e', '#8a3f73', '#cf655d', '#663050'], ground: '#160e22', glow: [255, 172, 104, 0.62], bloom: [196, 84, 146, 0.36] },
+  dawn: { sky: ['#1c2a5e', '#494f8f', '#986c95', '#dc977b', '#684660'], ground: '#181426', glow: [255, 206, 152, 0.48], bloom: [138, 150, 232, 0.32] },
+  day: { sky: ['#0d3270', '#18509c', '#2a6fb6', '#3f80bf', '#21507f'], ground: '#0d2140', glow: [204, 230, 255, 0.32], bloom: [92, 172, 238, 0.34] },
 };
 
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -350,8 +352,10 @@ function paintSky() {
 
   from.sky.forEach((c, i) => root.style.setProperty(`--sky-${i + 1}`, mix(c, to.sky[i], t)));
   root.style.setProperty('--ground', mix(from.ground, to.ground, t));
-  const g = from.glow.map((v, i) => lerp(v, to.glow[i], t));
-  root.style.setProperty('--glow', `rgba(${Math.round(g[0])}, ${Math.round(g[1])}, ${Math.round(g[2])}, ${g[3].toFixed(2)})`);
+  for (const light of ['glow', 'bloom']) {
+    const g = from[light].map((v, i) => lerp(v, to[light][i], t));
+    root.style.setProperty(`--${light}`, `rgba(${Math.round(g[0])}, ${Math.round(g[1])}, ${Math.round(g[2])}, ${g[3].toFixed(2)})`);
+  }
   root.style.setProperty('--stars', String(clamp01((-elevation - 4) / 6) * 0.8));
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = mix(from.sky[0], to.sky[0], t);

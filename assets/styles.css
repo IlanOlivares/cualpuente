@@ -18,7 +18,8 @@
   --sky-4: #b5525c;
   --sky-5: #4f2748;
   --ground: #1a0f22;
-  --glow: rgba(240, 150, 90, 0.6);
+  --glow: rgba(255, 172, 104, 0.62);
+  --bloom: rgba(196, 84, 146, 0.36);
   --stars: 0;
 
   --ink: #ffffff;
@@ -68,10 +69,31 @@ p { margin: 0; }
   inset: 0;
   z-index: -1;
   max-width: none;
-  background:
-    radial-gradient(ellipse 34rem 15rem at 50% 70%, var(--glow) 0%, transparent 100%),
-    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 32%, var(--sky-3) 54%, var(--sky-4) 68%, var(--sky-5) 84%, var(--ground) 100%);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 30%, var(--sky-3) 57%, var(--sky-4) 77%, var(--sky-5) 91%, var(--ground) 100%);
+  /* Blending in a perceptual colour space keeps the steps between colours clean. */
+  background: linear-gradient(in oklab 180deg, var(--sky-1) 0%, var(--sky-2) 30%, var(--sky-3) 57%, var(--sky-4) 77%, var(--sky-5) 91%, var(--ground) 100%);
 }
+/* Three soft lights sit on the sky and move very slowly: the glow at the
+   horizon breathes, and two blooms drift across the upper sky. */
+.sky i { position: absolute; display: block; border-radius: 50%; will-change: transform; }
+.sky .glow {
+  left: 50%; top: 80%;
+  width: max(60rem, 150vw); height: 26rem;
+  margin: -13rem 0 0 calc(max(60rem, 150vw) / -2);
+  background: radial-gradient(closest-side, var(--glow) 0%, transparent 100%);
+  animation: breathe 14s ease-in-out infinite alternate;
+}
+.sky .bloom {
+  width: max(38rem, 95vw); height: max(38rem, 95vw);
+  background: radial-gradient(closest-side, var(--bloom) 0%, transparent 100%);
+}
+.sky .bloom.a { left: -30%; top: -12%; animation: drift-a 48s ease-in-out infinite alternate; }
+.sky .bloom.b { right: -38%; top: 22%; opacity: 0.8; animation: drift-b 62s ease-in-out infinite alternate; }
+@keyframes twinkle { from { filter: brightness(0.7); } to { filter: brightness(1.15); } }
+@keyframes breathe { from { transform: scale(1, 0.92); opacity: 0.82; } to { transform: scale(1.08, 1.06); opacity: 1; } }
+@keyframes drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(22%, 12%, 0) scale(1.15); } }
+@keyframes drift-b { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-24%, -14%, 0) scale(0.95); } }
 /* A fine grain keeps the gradient from banding and gives it some tooth. */
 .sky::after {
   content: "";
@@ -85,6 +107,7 @@ p { margin: 0; }
   position: absolute;
   inset: 0 0 45% 0;
   opacity: var(--stars);
+  animation: twinkle 7s ease-in-out infinite alternate;
   background-image:
     radial-gradient(1.2px 1.2px at 12% 18%, #fff 50%, transparent 51%),
     radial-gradient(1px 1px at 27% 42%, #fff 50%, transparent 51%),
