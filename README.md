@@ -26,7 +26,10 @@ It covers crossing into El Paso only. Nobody publishes live waits for crossing i
 ```
 index.html            the page
 assets/styles.css     layout, type and colour
-assets/app.js         rendering, language, the sky
+assets/app.js         rendering
+assets/strings.js     every word in Spanish and English, and the formatters
+assets/derive.js      the trend, the usual day, the shape of the chart
+assets/sky.js         the sky palettes and how they blend
 assets/logic.js       picks the bridge (no DOM, testable with Node)
 assets/fonts/         Inter Tight, self-hosted (SIL Open Font License)
 data/sample.json      a real CBP reading, used only until live data exists
@@ -54,6 +57,12 @@ python3 -m http.server 8000
 Then open http://localhost:8000/?demo to use the sample reading.
 
 Useful switches while designing: `?sky=dawn|day|sunset|night`, `?mode=car|ready|sentri|walk`, `?from=centro|pronaf|misiones|oriente`, `?lang=es|en`.
+
+## Tests
+
+`npm install`, then `npm test`. They cover the modules shared by the site, the
+collector and the app: `logic.js`, `normalize.js`, `strings.js`, `derive.js` and
+`sky.js`. The site itself needs none of this to run.
 
 ## Data
 

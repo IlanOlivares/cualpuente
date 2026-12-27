@@ -1,0 +1,37 @@
+{
+  "name": "cualpuente",
+  "private": true,
+  "description": "Tests for the modules shared by the site, the collector and the app. The site itself has no build step.",
+  "scripts": {
+    "test": "jest"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/tests"
+    ],
+    "transform": {
+      "\\.js$": [
+        "babel-jest",
+        {
+          "presets": [
+            [
+              "@babel/preset-env",
+              {
+                "targets": {
+                  "node": "current"
+                }
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@babel/preset-env": "^8.1.5",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2"
+  }
+}

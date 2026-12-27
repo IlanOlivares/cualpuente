@@ -1,5 +1,11 @@
-import { BRIDGES, ORIGINS, MODES, rank, verdict, laneFor, statusFor, sunElevation, tollFor } from './logic.js';
+import { BRIDGES, ORIGINS, MODES, rank, verdict, laneFor, statusFor, tollFor } from './logic.js';
 import { SOURCE, normalize } from './normalize.js';
+import * as words from './strings.js';
+import * as derive from './derive.js';
+import { skyAt } from './sky.js';
+
+const { T, hourLabel } = words;
+const { CAMERAS, OLD_AFTER_MIN, chartShape, easesAt } = derive;
 
 // The page reads CBP's feed directly. The collector (scripts/collect.mjs, run
 // by GitHub Actions) keeps history on the repository's `data` branch, and its
@@ -15,173 +21,10 @@ const TYPICAL_URL = WORKER ? `${WORKER}/typical.json` : '';
 const NOTICES_URL = WORKER ? `${WORKER}/notices.json` : '';
 const SAMPLE_URL = '/data/sample.json';
 const SITE_URL = 'https://cualpuente.com/';
-const TZ = 'America/Denver';
-const OLD_AFTER_MIN = 90;
 
 const params = new URLSearchParams(location.search);
-// Bridges with official live cameras on the Chihuahua bridge trust's page.
-const CAMERAS = ['pdn', 'stanton', 'zaragoza'];
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
-
-/* ---------- Words ---------- */
-
-const T = {
-  es: {
-    title: 'Cuál puente: tiempos de espera Juárez–El Paso, ahorita',
-    lead: 'Ahorita, cruza por',
-    looking: 'Buscando el mejor puente',
-    lane: { car: 'en carril general', ready: 'en Ready Lane', sentri: 'en SENTRI', walk: 'a pie' },
-    line: (lane) => `de fila ${lane}`,
-    inLine: 'de fila',
-    plusDrive: (m) => `de fila, más unos ${dur(m, 'es')} de camino`,
-    seeOthers: 'Los otros puentes',
-    hintSetShort: 'Camino aproximado',
-    factTrend: 'Última hora',
-    trendShort: (d) => (d >= 5 ? `Subió ${dur(d, 'es')}` : d <= -5 ? `Bajó ${dur(-d, 'es')}` : 'Sin cambio'),
-    noLine: 'Sin fila',
-    drive: (m) => `Más unos ${dur(m, 'es')} de camino`,
-    trendUp: (d) => `Subiendo: ${dur(d, 'es')} más que hace una hora`,
-    trendDown: (d) => `Bajando: ${dur(d, 'es')} menos que hace una hora`,
-    trendFlat: 'Estable desde hace una hora',
-    fresh: (time) => `Actualizado a las ${time}. Tiempos estimados, no garantizados.`,
-    old: (time, age) => `Ojo: la última lectura es de las ${time}, hace ${age}.`,
-    sample: (day, time) => `Datos de muestra del ${day}, ${time}.`,
-    noneLead: 'Ahorita no hay',
-    noneName: 'Sin lectura',
-    noneWait: (lane) => `CBP no reporta filas abiertas ${lane}.`,
-    failLead: 'No pudimos leer los tiempos de CBP',
-    failName: 'Sin conexión',
-    failWait: 'Lo intentamos de nuevo en un minuto.',
-    modes: '¿Cómo cruzas?',
-    mode: { car: 'Carril general', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'A pie' },
-    modeSub: { car: 'En carro, con pasaporte o visa', ready: 'En carro, con tarjeta con chip', sentri: 'En carro, con membresía SENTRI', walk: 'Cruzo caminando' },
-    step: (n) => `Pregunta ${n} de 2`,
-    remember: 'Lo recordamos para la próxima vez. Lo puedes cambiar cuando quieras.',
-    originSub: 'Así contamos también el camino al puente.',
-    zones: 'O elige una zona de Juárez',
-    skip: 'Saltar por ahora',
-    noOrigin: 'Sin punto de partida',
-    privacy: 'Tu ubicación se queda en tu teléfono. No la guardamos.',
-    cancel: 'Cancelar',
-    cams: 'Ver la fila en vivo, en cámaras oficiales',
-    from: (name) => `Desde ${name}`,
-    fromGeo: 'Desde mi ubicación',
-    fromAny: 'Punto de partida',
-    others: 'Los otros puentes',
-    parts: (w, d) => `${w} de fila, ${d} de camino`,
-    estimate: 'Tiempos estimados, no garantizados.',
-    state: { closed: 'Cerrado', na: 'No aplica', pending: 'Sin lectura' },
-    today: (name) => `${name} hoy`,
-    todaySub: (lane, time) => `La fila ${lane} desde las ${time}`,
-    chartAlt: (a, b) => `La fila pasó de ${dur(a, 'es')} a ${dur(b, 'es')}`,
-    chartEmpty: 'La gráfica de hoy aparece cuando haya unas horas de lecturas.',
-    factWait: 'Fila',
-    factLanes: 'Carriles abiertos',
-    factToll: 'Peaje en Juárez',
-    tollFree: 'Gratis',
-    tollPesos: (n) => `${n} pesos`,
-    tollShort: (n) => (n ? `Peaje $${n}` : 'Sin peaje'),
-    factUsual: 'Lo normal a esta hora',
-    factEases: 'Suele bajar',
-    easesAt: (hour, wait) => `como a las ${hour} (${wait})`,
-    usualKey: { wk: 'Línea tenue: un día entre semana normal.', sat: 'Línea tenue: un sábado normal.', sun: 'Línea tenue: un domingo normal.' },
-    noticeEs: 'Aviso de CBP',
-    noticeAuto: 'Traducción automática. El aviso original, en inglés:',
-    factHours: 'Horario',
-    factNotice: 'Aviso de CBP, en inglés',
-    hours24: '24 horas',
-    otherLanes: 'Con otro carril',
-    origins: '¿De dónde sales?',
-    geo: 'Usar mi ubicación',
-    hintGeoFail: 'No pudimos ver tu ubicación. Elige una zona.',
-    share: 'Compartir',
-    shareText: (name, wait, lane) => `Ahorita: ${name}, ${wait} ${lane}.`,
-    copied: 'Copiado. Pégalo donde quieras.',
-    install: 'Agregar a inicio',
-    iosHint: 'En iPhone: toca Compartir en Safari y luego "Agregar a inicio".',
-    min: 'min',
-    h: 'h',
-    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. Son estimados, cambian rápido y no están garantizados. El tiempo de camino también es un estimado. Confirma antes de salir. Cuálpuente no es parte de CBP ni de ningún gobierno.',
-    langLabel: 'Idioma',
-  },
-  en: {
-    title: 'Which bridge? Juárez to El Paso border wait times, right now',
-    lead: 'Right now, take',
-    looking: 'Finding the best bridge',
-    lane: { car: 'in the general lanes', ready: 'in the Ready Lane', sentri: 'in SENTRI', walk: 'on foot' },
-    line: (lane) => `in line ${lane}`,
-    inLine: 'in line',
-    plusDrive: (m) => `in line, plus about ${dur(m, 'en')} to get there`,
-    seeOthers: 'The other bridges',
-    hintSetShort: 'Approximate drive',
-    factTrend: 'Past hour',
-    trendShort: (d) => (d >= 5 ? `Up ${dur(d, 'en')}` : d <= -5 ? `Down ${dur(-d, 'en')}` : 'No change'),
-    noLine: 'No line',
-    drive: (m) => `Plus about ${dur(m, 'en')} to get there`,
-    trendUp: (d) => `Growing: ${dur(d, 'en')} longer than an hour ago`,
-    trendDown: (d) => `Shrinking: ${dur(d, 'en')} shorter than an hour ago`,
-    trendFlat: 'Steady for the past hour',
-    fresh: (time) => `Updated at ${time}. Estimated times, not guaranteed.`,
-    old: (time, age) => `Heads up: the last reading is from ${time}, ${age} ago.`,
-    sample: (day, time) => `Sample data from ${day}, ${time}.`,
-    noneLead: 'Right now there is',
-    noneName: 'No reading',
-    noneWait: (lane) => `CBP is not reporting any open lines ${lane}.`,
-    failLead: "We couldn't read CBP's wait times",
-    failName: 'Offline',
-    failWait: 'Trying again in a minute.',
-    modes: 'How are you crossing?',
-    mode: { car: 'General lanes', ready: 'Ready Lane', sentri: 'SENTRI', walk: 'On foot' },
-    modeSub: { car: 'By car, with a passport or visa', ready: 'By car, with a chip-enabled card', sentri: 'By car, with a SENTRI membership', walk: 'Walking across' },
-    step: (n) => `Question ${n} of 2`,
-    remember: "We'll remember it for next time. You can change it whenever you like.",
-    originSub: 'So we can count the drive to the bridge too.',
-    zones: 'Or pick an area of Juárez',
-    skip: 'Skip for now',
-    noOrigin: 'No starting point',
-    privacy: "Your location stays on your phone. We don't store it.",
-    cancel: 'Cancel',
-    cams: 'See the line live on official cameras',
-    from: (name) => `From ${name}`,
-    fromGeo: 'From my location',
-    fromAny: 'Starting point',
-    others: 'The other bridges',
-    parts: (w, d) => `${w} in line, ${d} driving`,
-    estimate: 'Estimated times, not guaranteed.',
-    state: { closed: 'Closed', na: 'Not offered', pending: 'No reading' },
-    today: (name) => `${name} today`,
-    todaySub: (lane, time) => `The line ${lane} since ${time}`,
-    chartAlt: (a, b) => `The line went from ${dur(a, 'en')} to ${dur(b, 'en')}`,
-    chartEmpty: "Today's chart appears once there are a few hours of readings.",
-    factWait: 'Line',
-    factLanes: 'Lanes open',
-    factToll: 'Toll in Juárez',
-    tollFree: 'Free',
-    tollPesos: (n) => `${n} pesos`,
-    tollShort: (n) => (n ? `Toll $${n}` : 'No toll'),
-    factUsual: 'Usual at this hour',
-    factEases: 'Usually eases',
-    easesAt: (hour, wait) => `around ${hour} (${wait})`,
-    usualKey: { wk: 'Faint line: a typical weekday.', sat: 'Faint line: a typical Saturday.', sun: 'Faint line: a typical Sunday.' },
-    factHours: 'Hours',
-    factNotice: 'CBP notice',
-    hours24: '24 hours',
-    otherLanes: 'By another lane',
-    origins: 'Where are you leaving from?',
-    geo: 'Use my location',
-    hintGeoFail: "We couldn't see your location. Pick an area.",
-    share: 'Share',
-    shareText: (name, wait, lane) => `Right now: ${name}, ${wait} ${lane}.`,
-    copied: 'Copied. Paste it anywhere.',
-    install: 'Add to Home Screen',
-    iosHint: 'On iPhone: tap Share in Safari, then "Add to Home Screen".',
-    min: 'min',
-    h: 'h',
-    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. They are estimates, change quickly and are not guaranteed. Drive time is an estimate too. Check before you leave. Cuálpuente is not part of CBP or any government.',
-    langLabel: 'Language',
-  },
-};
 
 /* ---------- State ---------- */
 
@@ -276,36 +119,13 @@ async function load() {
 
 /* ---------- Helpers ---------- */
 
-const locale = () => (state.lang === 'es' ? 'es-MX' : 'en-US');
-
-const clock = (iso) => new Intl.DateTimeFormat(locale(),
-  { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }).format(new Date(iso))
-  .replace(/\s?([ap])\.\s?m\./i, ' $1m').toLowerCase();
-
-const dayText = (iso) => new Intl.DateTimeFormat(locale(),
-  { day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso));
-
-const dayKey = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
-
-// Minutes as people say them: 45 min, 1 h, 2 h 4 min.
-function dur(minutes, lang = state.lang) {
-  const t = T[lang];
-  const total = Math.round(minutes);
-  if (total < 60) return `${total} ${t.min}`;
-  const h = Math.floor(total / 60);
-  const m = total - h * 60;
-  return m ? `${h} ${t.h} ${m} ${t.min}` : `${h} ${t.h}`;
-}
-
-const ageText = (minutes) => dur(Math.max(1, minutes));
-
-function hoursText(raw) {
-  const t = T[state.lang];
-  if (!raw) return '';
-  if (/24/.test(raw)) return t.hours24;
-  if (state.lang === 'en') return raw.replace('-', ' to ').replace('Midnight', 'midnight').replace('Noon', 'noon');
-  return raw.replace('-', ' a ').replace('Midnight', 'medianoche').replace('Noon', 'mediodía');
-}
+// The shared formatters, in the language on screen.
+const clock = (iso) => words.clock(iso, state.lang);
+const dayText = (iso) => words.dayText(iso, state.lang);
+const dur = (minutes) => words.dur(minutes, state.lang);
+const ageText = (minutes) => words.ageText(minutes, state.lang);
+const hoursText = (raw) => words.hoursText(raw, state.lang);
+const waitWords = (min) => words.waitWords(min, state.lang);
 
 function currentOrigin() {
   if (state.origin === 'geo') return state.geo;
@@ -328,96 +148,25 @@ function svg(tag, attrs) {
   return node;
 }
 
-// A bridge's wait in one past reading, for the lane in use.
-function pastWait(entry, id, mode) {
-  const b = entry && entry.b && entry.b[id];
-  if (!b) return null;
-  if (mode === 'walk') return b.walk ?? b.walkReady ?? null;
-  return b[mode] ?? null;
-}
-
-// Change over the past hour for one bridge, in minutes, or null if unknown.
-function hourChange(id, at, min) {
-  if (!at || min === null || state.kind !== 'live') return null;
-  const now = new Date(at).getTime();
-  const before = state.recent
-    .map((r) => ({ gap: (now - new Date(r.at).getTime()) / 60000, v: pastWait(r, id, state.mode) }))
-    .filter((r) => r.v !== null && r.gap >= 40 && r.gap <= 100)
-    .sort((a, b) => Math.abs(a.gap - 60) - Math.abs(b.gap - 60))[0];
-  return before ? min - before.v : null;
-}
-
-// CBP stamps every reading on the hour, even when the number changed at twenty
-// past. The collector notes when it first saw each change; use that when it fits.
-function seenAt(at) {
-  const last = state.recent[state.recent.length - 1];
-  if (state.kind !== 'live' || !at || !last || !last.t) return at;
-  const gap = (new Date(last.t).getTime() - new Date(at).getTime()) / 60000;
-  return gap > 0 && gap < 75 ? last.t : at;
-}
-
-const localClock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
-function localTime(ms) {
-  const p = Object.fromEntries(localClock.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-  return { kind: p.weekday === 'Sat' ? 'sat' : p.weekday === 'Sun' ? 'sun' : 'wk', h: (Number(p.hour) % 24) + Number(p.minute) / 60 };
-}
-const hourLabel = (h) => `${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}`;
-
-// The usual wait through a day like today for one bridge, hour by hour, once
-// the collector has seen at least three such days. Null until then.
-function usual(id) {
-  const ty = state.typical;
-  if (!ty || state.kind !== 'live') return null;
-  const { kind, h } = localTime(Date.now());
-  if (((ty.days || {})[kind] || 0) < 3) return null;
-  const lanes = ((ty.kinds || {})[kind] || {})[id];
-  if (!lanes) return null;
-  const list = state.mode === 'walk' ? (lanes.walk || lanes.walkReady) : lanes[state.mode];
-  if (!list || list.filter((v) => v !== null).length < 12) return null;
-  return { kind, list, hour: Math.floor(h) };
-}
+// The trend, the sighting time and the usual day only make sense beside a live reading.
+const hourChange = (id, at, min) => (state.kind === 'live' ? derive.hourChange(state.recent, id, state.mode, at, min) : null);
+const seenAt = (at) => (state.kind === 'live' ? derive.seenAt(state.recent, at) : at);
+const usual = (id) => (state.kind === 'live' ? derive.usual(state.typical, id, state.mode) : null);
 
 /* ---------- The sky ---------- */
 // The first screen is the sky over El Paso right now, as a field of colour:
 // night, dawn, day or sunset, blended by how high the sun is.
 
-const SKIES = {
-  // Five colours from the top of the sky to the horizon, the ground below it,
-  // the light at the horizon (glow) and a second, softer light higher up (bloom).
-  night: { sky: ['#070b1f', '#0c1233', '#141b4a', '#1d2460', '#141940'], ground: '#080b1c', glow: [96, 112, 225, 0.30], bloom: [140, 92, 205, 0.20] },
-  dusk: { sky: ['#141a44', '#3b2a6e', '#8a3f73', '#cf655d', '#663050'], ground: '#160e22', glow: [255, 172, 104, 0.62], bloom: [196, 84, 146, 0.36] },
-  dawn: { sky: ['#1c2a5e', '#494f8f', '#986c95', '#dc977b', '#684660'], ground: '#181426', glow: [255, 206, 152, 0.48], bloom: [138, 150, 232, 0.32] },
-  day: { sky: ['#0d3270', '#18509c', '#2a6fb6', '#3f80bf', '#21507f'], ground: '#0d2140', glow: [204, 230, 255, 0.32], bloom: [92, 172, 238, 0.34] },
-};
-
-const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const lerp = (a, b, t) => a + (b - a) * t;
-const mix = (a, b, t) => {
-  const A = hexToRgb(a), B = hexToRgb(b);
-  return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(' ')})`;
-};
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
-
 function paintSky() {
   const forced = { dawn: [2, true], day: [40, false], sunset: [2, false], night: [-20, false] }[params.get('sky')];
-  const now = new Date();
-  const elevation = forced ? forced[0] : sunElevation(now);
-  const rising = forced ? forced[1] : sunElevation(new Date(now.getTime() + 600000)) > elevation;
-  const low = rising ? SKIES.dawn : SKIES.dusk;
-
-  let from, to, t;
-  if (elevation <= 0) { from = SKIES.night; to = low; t = clamp01((elevation + 10) / 10); }
-  else { from = low; to = SKIES.day; t = clamp01(elevation / 12); }
-
-  from.sky.forEach((c, i) => root.style.setProperty(`--sky-${i + 1}`, mix(c, to.sky[i], t)));
-  root.style.setProperty('--ground', mix(from.ground, to.ground, t));
-  for (const light of ['glow', 'bloom']) {
-    const g = from[light].map((v, i) => lerp(v, to[light][i], t));
-    root.style.setProperty(`--${light}`, `rgba(${Math.round(g[0])}, ${Math.round(g[1])}, ${Math.round(g[2])}, ${g[3].toFixed(2)})`);
-  }
-  root.style.setProperty('--stars', String(clamp01((-elevation - 4) / 6) * 0.8));
+  const { sky, ground, glow, bloom, stars } = skyAt(new Date(), forced);
+  sky.forEach((c, i) => root.style.setProperty(`--sky-${i + 1}`, c));
+  root.style.setProperty('--ground', ground);
+  root.style.setProperty('--glow', glow);
+  root.style.setProperty('--bloom', bloom);
+  root.style.setProperty('--stars', String(stars));
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = mix(from.sky[0], to.sky[0], t);
+  if (meta) meta.content = sky[0];
 }
 
 /* ---------- Motion ---------- */
@@ -507,88 +256,39 @@ const chevron = (d) => {
   return icon;
 };
 
-function waitWords(min) {
-  const t = T[state.lang];
-  return min <= 2 ? t.noLine : dur(min);
-}
-
-// A smooth line through the points that never swings past them (a monotone
-// cubic), so a jump between two readings reads as a slope, not a spike.
-function smooth(pts) {
-  const p = pts.filter((q, i) => i === pts.length - 1 || pts[i + 1][0] - q[0] > 0.5);
-  const n = p.length;
-  if (n < 3) return p.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('');
-  const dx = [], slope = [], m = [];
-  for (let i = 0; i < n - 1; i += 1) { dx[i] = p[i + 1][0] - p[i][0]; slope[i] = (p[i + 1][1] - p[i][1]) / dx[i]; }
-  m[0] = slope[0]; m[n - 1] = slope[n - 2];
-  for (let i = 1; i < n - 1; i += 1) {
-    m[i] = slope[i - 1] * slope[i] <= 0 ? 0
-      : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / slope[i - 1] + (dx[i] + 2 * dx[i - 1]) / slope[i]);
-  }
-  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
-  for (let i = 0; i < n - 1; i += 1) {
-    const h = dx[i] / 3;
-    d += `C${(p[i][0] + h).toFixed(1)} ${(p[i][1] + m[i] * h).toFixed(1)} ${(p[i + 1][0] - h).toFixed(1)} ${(p[i + 1][1] - m[i + 1] * h).toFixed(1)} ${p[i + 1][0].toFixed(1)} ${p[i + 1][1].toFixed(1)}`;
-  }
-  return d;
-}
-
 function drawChart(id) {
   const t = T[state.lang];
   const box = $('chart');
-  const latestAt = state.recent.length ? state.recent[state.recent.length - 1].at : null;
-  const points = latestAt ? state.recent
-    .filter((r) => dayKey(r.at) === dayKey(latestAt))
-    .map((r) => ({ at: new Date(r.t || r.at).getTime(), v: pastWait(r, id, state.mode) }))
-    .filter((p) => p.v !== null) : [];
   const norm = usual(id);
+  const shape = chartShape(state.recent, id, state.mode, norm);
 
-  if (points.length < 3 && !norm) {
+  if (!shape) {
     $('detail-sub').textContent = '';
     box.replaceChildren(el('p', 'empty', t.chartEmpty));
     return;
   }
-  const W = 342, H = 132, top = 14, base = 120;
-  const t0 = points.length ? points[0].at : 0, t1 = points.length ? points[points.length - 1].at : 0;
-  // With a usual day to compare against, the chart spans the whole day, so the
-  // faint line also shows what tends to come next. Without one, it spans today's readings.
-  const x = norm ? (ms) => (localTime(ms).h / 24) * W : (ms) => ((ms - t0) / (t1 - t0 || 1)) * W;
-  // The scale ends on a round figure, so the guide lines read as plain times.
-  const peak = Math.max(0, ...points.map((p) => p.v), ...(norm ? norm.list.filter((v) => v !== null) : []));
-  const step = peak <= 30 ? 15 : peak <= 60 ? 30 : peak <= 180 ? 60 : 120;
-  const max = Math.max(2 * step, Math.ceil(peak / step) * step);
-  const y = (v) => base - (v / max) * (base - top);
-  const xy = points.map((p) => [x(p.at), y(p.v)]);
-  const last = points[points.length - 1];
-
-  const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': last ? t.chartAlt(points[0].v, last.v) : t.factUsual });
-  const guides = [max, max / 2];
+  const { width: W, height: H, base, first, last } = shape;
+  const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': last ? t.chartAlt(first.v, last.v) : t.factUsual });
   chart.append(
-    ...guides.map((v) => svg('path', { d: `M0 ${y(v).toFixed(1)} H${W}`, stroke: 'rgba(255,255,255,0.16)', 'stroke-width': 1, 'stroke-dasharray': '2 4' })),
+    ...shape.guides.map((g) => svg('path', { d: `M0 ${g.y.toFixed(1)} H${W}`, stroke: 'rgba(255,255,255,0.16)', 'stroke-width': 1, 'stroke-dasharray': '2 4' })),
     svg('path', { d: `M0 ${base} H${W}`, stroke: 'rgba(255,255,255,0.28)', 'stroke-width': 1 }),
   );
-  if (norm) {
-    // Closed hours break the line into runs; each run is smoothed on its own.
-    const runs = [[]];
-    norm.list.forEach((v, h) => { if (v === null) runs.push([]); else runs[runs.length - 1].push([((h + 0.5) / 24) * W, y(v)]); });
-    const d = runs.filter((r) => r.length > 1).map(smooth).join('');
-    chart.append(svg('path', { d, fill: 'none', stroke: 'rgba(255,255,255,0.4)', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-  }
-  if (xy.length > 1) chart.append(svg('path', { d: smooth(xy), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-  if (last) chart.append(svg('circle', { cx: xy[xy.length - 1][0].toFixed(1), cy: xy[xy.length - 1][1].toFixed(1), r: 5, fill: `var(--${statusFor(last.v)})`, stroke: '#ffffff', 'stroke-width': 2 }));
+  if (norm) chart.append(svg('path', { d: shape.usual, fill: 'none', stroke: 'rgba(255,255,255,0.4)', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  if (shape.line) chart.append(svg('path', { d: shape.line, fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  if (last) chart.append(svg('circle', { cx: last.x.toFixed(1), cy: last.y.toFixed(1), r: 5, fill: `var(--${statusFor(last.v)})`, stroke: '#ffffff', 'stroke-width': 2 }));
 
   // Labels sit over the drawing as text, so they stay one size on every screen.
   const plot = el('div', 'plot');
-  plot.append(chart, ...[...guides, 0].map((v) => {
-    const label = el('span', 'guide', v ? dur(v) : t.noLine);
-    label.style.top = `${(y(v) / H) * 100}%`;
+  plot.append(chart, ...[...shape.guides, { v: 0, y: base }].map((g) => {
+    const label = el('span', 'guide', g.v ? dur(g.v) : t.noLine);
+    label.style.top = `${(g.y / H) * 100}%`;
     return label;
   }));
   const axis = el('div', 'axis');
-  const ticks = norm ? [0, 6, 12, 18, 24].map(hourLabel) : [clock(new Date(t0).toISOString()), clock(new Date(t1).toISOString())];
+  const ticks = norm ? [0, 6, 12, 18, 24].map(hourLabel) : [clock(new Date(first.at).toISOString()), clock(new Date(last.at).toISOString())];
   axis.append(...ticks.map((text) => el('span', '', text)));
   box.replaceChildren(plot, axis, ...(norm ? [el('p', 'key', t.usualKey[norm.kind])] : []));
-  $('detail-sub').textContent = points.length ? t.todaySub(t.lane[state.mode], clock(new Date(t0).toISOString())) : '';
+  $('detail-sub').textContent = first ? t.todaySub(t.lane[state.mode], clock(new Date(first.at).toISOString())) : '';
 }
 
 function finishQuestion() {
@@ -765,13 +465,7 @@ function paint() {
     // What this hour usually looks like, and the calmest hour still ahead today.
     const norm = usual(shownId);
     const usualNow = norm ? norm.list[norm.hour] : null;
-    let eases = null;
-    if (norm && row.min !== null) {
-      for (let h = norm.hour + 1; h < 24; h += 1) {
-        const v = norm.list[h];
-        if (v !== null && v <= row.min - 15 && (!eases || v < eases.v)) eases = { h, v };
-      }
-    }
+    const eases = easesAt(norm, row.min);
     $('facts').replaceChildren(...[
       fact(t.factWait, row.min !== null ? waitWords(row.min) : t.state[row.state] || t.state.pending),
       moved !== null ? fact(t.factTrend, t.trendShort(moved)) : null,
