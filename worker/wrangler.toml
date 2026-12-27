@@ -5,8 +5,12 @@ compatibility_date = "2026-12-01"
 [triggers]
 crons = ["*/5 * * * *"]
 
-# Create the namespace, then put its id here:
-#   npx wrangler kv namespace create DATA
+workers_dev = true
+
+[observability]
+enabled = true
+
+# The "cualpuente-data" namespace in the Cloudflare account.
 [[kv_namespaces]]
 binding = "DATA"
-id = "REPLACE_WITH_NAMESPACE_ID"
+id = "2f00a5bd4e0a4cd7b23e37ed953eb4ae"
