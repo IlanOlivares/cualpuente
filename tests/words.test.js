@@ -1,4 +1,4 @@
-import { T, clock, dur, hourLabel, hoursText, waitWords } from '../assets/strings.js';
+import { T, clock, dur, hourLabel, hoursText, spoken, waitWords } from '../assets/strings.js';
 
 test.each([[0, '0 min'], [45, '45 min'], [59.6, '1 h'], [60, '1 h'], [120, '2 h'], [124, '2 h 4 min']])('%s minutes reads %s in both languages', (min, text) => {
   expect(dur(min, 'es')).toBe(text);
@@ -24,4 +24,9 @@ test('hour labels and opening hours', () => {
 
 test('English has no string that Spanish lacks', () => {
   for (const key of Object.keys(T.en)) expect(T.es).toHaveProperty(key);
+});
+
+test('durations written out for a screen reader', () => {
+  expect([1, 45, 60, 61, 124].map((m) => spoken(m, 'es'))).toEqual(['un minuto', '45 minutos', 'una hora', 'una hora y un minuto', '2 horas y 4 minutos']);
+  expect([1, 60, 124].map((m) => spoken(m, 'en'))).toEqual(['one minute', 'one hour', '2 hours and 4 minutes']);
 });

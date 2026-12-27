@@ -64,6 +64,11 @@ Useful switches while designing: `?sky=dawn|day|sunset|night`, `?mode=car|ready|
 collector and the app: `logic.js`, `normalize.js`, `strings.js`, `derive.js` and
 `sky.js`. The site itself needs none of this to run.
 
+## The app
+
+`app/` is the iPhone and Android app, built with Expo on the same modules. See
+`app/README.md`. The site does not use that folder.
+
 ## Data
 
 Wait times come from U.S. Customs and Border Protection's public feed (bwt.cbp.gov), which CBP updates about once an hour. This project is not affiliated with CBP or any government.

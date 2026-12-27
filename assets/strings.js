@@ -82,6 +82,12 @@ export const T = {
     h: 'h',
     source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. Son estimados, cambian rápido y no están garantizados. El tiempo de camino también es un estimado. Confirma antes de salir. Cuálpuente no es parte de CBP ni de ningún gobierno.',
     langLabel: 'Idioma',
+    // The app only.
+    back: 'Atrás',
+    sayAnswer: (name) => `Ahorita, cruza por ${name}.`,
+    sayWait: (wait, drive) => `${wait} de fila${drive ? `, más unos ${drive} de camino` : ''}.`,
+    sayNoLine: (drive) => `Sin fila${drive ? `, más unos ${drive} de camino` : ''}.`,
+    sayFresh: (time) => `Actualizado a las ${time}.`,
   },
   en: {
     title: 'Which bridge? Juárez to El Paso border wait times, right now',
@@ -158,6 +164,12 @@ export const T = {
     h: 'h',
     source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. They are estimates, change quickly and are not guaranteed. Drive time is an estimate too. Check before you leave. Cuálpuente is not part of CBP or any government.',
     langLabel: 'Language',
+    // The app only.
+    back: 'Back',
+    sayAnswer: (name) => `Right now, take ${name}.`,
+    sayWait: (wait, drive) => `${wait} in line${drive ? `, plus about ${drive} to get there` : ''}.`,
+    sayNoLine: (drive) => `No line${drive ? `, plus about ${drive} to get there` : ''}.`,
+    sayFresh: (time) => `Updated at ${time}.`,
   },
 };
 
@@ -181,6 +193,19 @@ export function dur(minutes, lang) {
 }
 
 export const ageText = (minutes, lang) => dur(Math.max(1, minutes), lang);
+
+// The same, written out for a screen reader: una hora y 4 minutos.
+export function spoken(minutes, lang) {
+  const total = Math.round(minutes);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  const [hour, hours, minute, mins, and] = lang === 'es'
+    ? ['una hora', 'horas', 'un minuto', 'minutos', ' y '] : ['one hour', 'hours', 'one minute', 'minutes', ' and '];
+  const parts = [];
+  if (h) parts.push(h === 1 ? hour : `${h} ${hours}`);
+  if (m || !h) parts.push(m === 1 ? minute : `${m} ${mins}`);
+  return parts.join(and);
+}
 
 // A wait, where two minutes or less is no line at all.
 export const waitWords = (min, lang) => (min <= 2 ? T[lang].noLine : dur(min, lang));

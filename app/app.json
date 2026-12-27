@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "cuálpuente",
+    "slug": "cualpuente",
+    "scheme": "cualpuente",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0c1233",
+    "platforms": ["ios", "android"],
+    "locales": { "es": "./locales/es.json", "en": "./locales/en.json" },
+    "ios": {
+      "bundleIdentifier": "com.cualpuente.app",
+      "supportsTablet": false,
+      "infoPlist": { "CFBundleDevelopmentRegion": "es", "CFBundleAllowMixedLocalizations": true }
+    },
+    "android": { "package": "com.cualpuente.app" },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-font",
+      "expo-sqlite",
+      "expo-status-bar",
+      ["expo-splash-screen", { "backgroundColor": "#0c1233" }],
+      ["expo-location", {
+        "locationWhenInUsePermission": "Tu ubicación se usa en tu teléfono para calcular el camino al puente. No se guarda ni se envía.",
+        "locationAlwaysPermission": false,
+        "locationAlwaysAndWhenInUsePermission": false,
+        "motionUsagePermission": false
+      }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}
