@@ -42,7 +42,7 @@ const T = {
     trendUp: (d) => `Subiendo: ${dur(d, 'es')} más que hace una hora`,
     trendDown: (d) => `Bajando: ${dur(d, 'es')} menos que hace una hora`,
     trendFlat: 'Estable desde hace una hora',
-    fresh: (time) => `Lectura de las ${time}. Tiempos estimados, no garantizados.`,
+    fresh: (time) => `Actualizado a las ${time}. Tiempos estimados, no garantizados.`,
     old: (time, age) => `Ojo: la última lectura es de las ${time}, hace ${age}.`,
     sample: (day, time) => `Datos de muestra del ${day}, ${time}.`,
     noneLead: 'Ahorita no hay',
@@ -110,7 +110,7 @@ const T = {
     trendUp: (d) => `Growing: ${dur(d, 'en')} longer than an hour ago`,
     trendDown: (d) => `Shrinking: ${dur(d, 'en')} shorter than an hour ago`,
     trendFlat: 'Steady for the past hour',
-    fresh: (time) => `Reading from ${time}. Estimated times, not guaranteed.`,
+    fresh: (time) => `Updated at ${time}. Estimated times, not guaranteed.`,
     old: (time, age) => `Heads up: the last reading is from ${time}, ${age} ago.`,
     sample: (day, time) => `Sample data from ${day}, ${time}.`,
     noneLead: 'Right now there is',
@@ -322,6 +322,15 @@ function hourChange(id, at, min) {
   return before ? min - before.v : null;
 }
 
+// CBP stamps every reading on the hour, even when the number changed at twenty
+// past. The collector notes when it first saw each change; use that when it fits.
+function seenAt(at) {
+  const last = state.recent[state.recent.length - 1];
+  if (state.kind !== 'live' || !at || !last || !last.t) return at;
+  const gap = (new Date(last.t).getTime() - new Date(at).getTime()) / 60000;
+  return gap > 0 && gap < 75 ? last.t : at;
+}
+
 /* ---------- The sky ---------- */
 // The first screen is the sky over El Paso right now, as a field of colour:
 // night, dawn, day or sunset, blended by how high the sun is.
@@ -463,7 +472,7 @@ function drawChart(id) {
   const latestAt = state.recent.length ? state.recent[state.recent.length - 1].at : null;
   const points = latestAt ? state.recent
     .filter((r) => dayKey(r.at) === dayKey(latestAt))
-    .map((r) => ({ at: new Date(r.at).getTime(), v: pastWait(r, id, state.mode) }))
+    .map((r) => ({ at: new Date(r.t || r.at).getTime(), v: pastWait(r, id, state.mode) }))
     .filter((p) => p.v !== null) : [];
 
   if (points.length < 3) {
@@ -624,9 +633,10 @@ function paint() {
     if (state.kind === 'sample') {
       fresh.textContent = t.sample(dayText(best.at || state.data.fetched), clock(best.at || state.data.fetched));
     } else if (best.at) {
-      const age = (Date.now() - new Date(best.at).getTime()) / 60000;
+      const seen = seenAt(best.at);
+      const age = (Date.now() - new Date(seen).getTime()) / 60000;
       const old = age > OLD_AFTER_MIN;
-      fresh.textContent = old ? t.old(clock(best.at), ageText(age)) : t.fresh(clock(best.at));
+      fresh.textContent = old ? t.old(clock(seen), ageText(age)) : t.fresh(clock(seen));
       if (old) fresh.classList.add('is-old');
     }
   }

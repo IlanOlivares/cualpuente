@@ -32,7 +32,7 @@ async function collect(env) {
   if (!line.at || key === await env.DATA.get('last')) return 'no change';
 
   const recent = JSON.parse(await env.DATA.get('recent') || '[]');
-  recent.push(line);
+  recent.push({ t: latest.fetched, ...line }); // t: when we saw it; CBP's own stamp is always on the hour
   const day = latest.fetched.slice(0, 10);
   const today = JSON.parse(await env.DATA.get(`day:${day}`) || '[]');
   today.push({ t: latest.fetched, ...line });
