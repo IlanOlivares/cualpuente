@@ -10,6 +10,11 @@ workers_dev = true
 [observability]
 enabled = true
 
+# Keep the Worker's own messages, not a record of each request: those include
+# people's addresses, and the privacy policy says neither is kept.
+[observability.logs]
+invocation_logs = false
+
 # The "cualpuente-data" namespace in the Cloudflare account.
 [[kv_namespaces]]
 binding = "DATA"
