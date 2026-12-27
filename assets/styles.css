@@ -273,7 +273,9 @@ p { margin: 0; }
 .about .notice summary { color: var(--ink); }
 .noscript { padding: 2rem var(--pad); text-align: center; }
 
-.foot { font-size: 0.75rem; line-height: 1.55; color: rgba(255, 255, 255, 0.6); }
+.foot { display: grid; gap: 0.6rem; padding-top: 2rem; border-top: 1px solid var(--line); font-size: 0.75rem; line-height: 1.55; color: rgba(255, 255, 255, 0.62); }
+.foot a { color: inherit; text-underline-offset: 0.25em; }
+.foot .foot-mark { justify-self: start; margin-bottom: 0.6rem; font-size: 1.0625rem; color: rgba(255, 255, 255, 0.85); text-decoration: none; }
 
 #detail, #others { scroll-margin-top: 2rem; }
 
