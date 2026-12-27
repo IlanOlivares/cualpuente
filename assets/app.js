@@ -1,7 +1,9 @@
 import { BRIDGES, ORIGINS, MODES, rank, verdict, laneFor, statusFor, sunElevation } from './logic.js';
+import { SOURCE, normalize } from './normalize.js';
 
-// The collector (scripts/collect.mjs, run by GitHub Actions) writes these
-// files to the repository's `data` branch every few minutes.
+// The page reads CBP's feed directly. The collector (scripts/collect.mjs, run
+// by GitHub Actions) keeps history on the repository's `data` branch, and its
+// latest.json is the fallback if CBP can't be reached from the browser.
 const DATA = 'https://raw.githubusercontent.com/IlanOlivares/cualpuente/data/';
 const LIVE_URL = `${DATA}latest.json`;
 const RECENT_URL = `${DATA}recent.json`;
@@ -149,20 +151,28 @@ function save() {
 
 /* ---------- Data ---------- */
 
-async function getJSON(url) {
-  const res = await fetch(url, { cache: 'no-store' });
+async function getJSON(url, options = {}) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(12000), ...options });
   if (!res.ok) throw new Error(String(res.status));
   return res.json();
 }
 
+async function fromCBP() {
+  const latest = normalize(await getJSON(SOURCE));
+  if (!Object.keys(latest.bridges).length) throw new Error('no local crossings in the feed');
+  return latest;
+}
+
 async function load() {
   if (!params.has('demo')) {
+    // History is a nice-to-have: never let it hold up the answer.
+    getJSON(RECENT_URL, { cache: 'no-store' })
+      .then((recent) => { if (Array.isArray(recent)) { state.recent = recent; if (state.kind) render(); } })
+      .catch(() => {});
     try {
-      const [latest, recent] = await Promise.all([getJSON(LIVE_URL), getJSON(RECENT_URL).catch(() => [])]);
-      state.data = latest;
-      state.recent = Array.isArray(recent) ? recent : [];
+      state.data = await fromCBP().catch(() => getJSON(LIVE_URL, { cache: 'no-store' }));
       state.kind = 'live';
-      try { localStorage.setItem('cp:last', JSON.stringify(latest)); } catch { /* fine */ }
+      try { localStorage.setItem('cp:last', JSON.stringify(state.data)); } catch { /* fine */ }
       return render();
     } catch { /* fall through to what we already have */ }
     if (state.kind === 'live' || state.kind === 'cached') return render();
@@ -568,7 +578,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
 let lastLoad = 0;
 function refresh() { lastLoad = Date.now(); load(); }
-setInterval(() => { if (!document.hidden) refresh(); }, 120000);
+setInterval(() => { if (!document.hidden) refresh(); }, 300000);
 setInterval(() => { if (!document.hidden) { paintSky(); if (state.kind) render(); } }, 30000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;

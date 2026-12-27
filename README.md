@@ -32,13 +32,16 @@ assets/app.js         rendering, language, the sky
 assets/logic.js       picks the bridge (no DOM, testable with Node)
 assets/fonts/         Inter Tight, self-hosted (SIL Open Font License)
 data/sample.json      a real CBP reading, used only until live data exists
-scripts/collect.mjs   reads CBP's feed and keeps the five local crossings
+assets/normalize.js   turns CBP's feed into the shape the site uses
+scripts/collect.mjs   saves each new reading, for history
 .github/workflows/    runs the collector every 10 minutes
 ```
 
+The page reads CBP's feed directly from the browser, so the answer does not depend on the collector.
+
 The collector saves three things to the `data` branch:
 
-- `latest.json`, which the site reads.
+- `latest.json`, the fallback if CBP can't be reached from the browser.
 - `recent.json`, the last 60 readings, for the trend and today's chart.
 - `history/YYYY-MM.ndjson`, one line per new reading. This is what a future "best time to cross" feature will learn from.
 
