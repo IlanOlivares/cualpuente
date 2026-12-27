@@ -45,10 +45,15 @@ async function collect(env) {
   return `new reading from ${line.at}`;
 }
 
-async function driveOne(env, from, to) {
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// TomTom's free plan allows five requests a second, so each area's five routes
+// go out together and the next area waits a moment.
+async function driveOne(env, from, to, again = true) {
   const url = `https://api.tomtom.com/routing/1/calculateRoute/${from.lat},${from.lng}:${to.lat},${to.lng}/json`
     + `?traffic=true&routeType=fastest&travelMode=car&key=${env.TOMTOM_KEY}`;
   const res = await fetch(url);
+  if (res.status === 429 && again) { await pause(1500); return driveOne(env, from, to, false); }
   if (!res.ok) throw new Error(`TomTom answered ${res.status}`);
   const seconds = (await res.json()).routes?.[0]?.summary?.travelTimeInSeconds;
   return Number.isFinite(seconds) ? Math.round(seconds / 60) : null;
@@ -58,6 +63,7 @@ async function drive(env) {
   if (!env.TOMTOM_KEY) return 'no traffic key';
   const minutes = {};
   for (const origin of ORIGINS) {
+    if (origin !== ORIGINS[0]) await pause(1300);
     minutes[origin.id] = {};
     const results = await Promise.allSettled(BRIDGES.map((bridge) => driveOne(env, origin, bridge)));
     results.forEach((r, i) => { if (r.status === 'fulfilled' && r.value !== null) minutes[origin.id][BRIDGES[i].id] = r.value; });
