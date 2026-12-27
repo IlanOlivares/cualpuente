@@ -51,8 +51,16 @@ async function collect(env) {
   return `new reading from ${line.at}`;
 }
 
-// CBP writes its notices in English. Keep a Spanish version of each, made by
-// Cloudflare's translation model, and only translate again when the text changes.
+// CBP writes its notices in English. Keep a Spanish version of each, written by
+// a language model on Cloudflare, and only translate again when the text changes.
+const NOTICE_VERSION = 2; // raise to translate everything again
+const NOTICE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const NOTICE_BRIEF = 'You translate official notices about the border bridges between Ciudad Juárez and El Paso '
+  + 'into plain Mexican Spanish for people crossing from Juárez. Translate every sentence; never leave anything out and never add anything. '
+  + 'Keep these as they are: PDN, BOTA, YSL, Ready Lane, SENTRI, radio stations such as AM 1620, web addresses and clock times. '
+  + 'Write out abbreviated days in Spanish (Mon-FRI becomes lunes a viernes). "Passenger" lanes are for cars (vehículos particulares), '
+  + '"cargo" is carga, "southbound" is hacia Juárez and "northbound" is hacia El Paso. Reply with the translation only.';
+
 async function translateNotices(env, latest) {
   if (!env.AI) return;
   const saved = JSON.parse(await env.DATA.get('notices') || '{}');
@@ -61,9 +69,15 @@ async function translateNotices(env, latest) {
   for (const [id, bridge] of Object.entries(latest.bridges)) {
     const en = bridge.notice;
     if (!en) { if (saved[id]) changed = true; continue; }
-    if (saved[id] && saved[id].en === en) { next[id] = saved[id]; continue; }
-    const out = await env.AI.run('@cf/meta/m2m100-1.2b', { text: en, source_lang: 'english', target_lang: 'spanish' });
-    if (out && out.translated_text) { next[id] = { en, es: out.translated_text.trim() }; changed = true; }
+    if (saved[id] && saved[id].en === en && saved[id].v === NOTICE_VERSION) { next[id] = saved[id]; continue; }
+    changed = true; // the old translation no longer matches; show English until a new one is ready
+    const out = await env.AI.run(NOTICE_MODEL, {
+      messages: [{ role: 'system', content: NOTICE_BRIEF }, { role: 'user', content: en }],
+      temperature: 0.1,
+      max_tokens: 500,
+    }).catch(() => null);
+    const es = out && (typeof out.response === 'string' ? out.response : out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content);
+    if (es && es.trim()) next[id] = { en, es: es.trim(), v: NOTICE_VERSION };
   }
   if (changed) await env.DATA.put('notices', JSON.stringify(next));
 }
