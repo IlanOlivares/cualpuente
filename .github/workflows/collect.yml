@@ -2,9 +2,9 @@ name: Collect wait times
 
 # Reads CBP's public feed and saves it to the `data` branch:
 # latest.json and recent.json for the site, history/ for learning the best time to cross.
+# The Cloudflare Worker in worker/ now collects on a timer. This stays as a
+# manual backup that writes to the data branch.
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:

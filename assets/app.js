@@ -6,8 +6,8 @@ import { SOURCE, normalize } from './normalize.js';
 // latest.json is the fallback if CBP can't be reached from the browser.
 const DATA = 'https://raw.githubusercontent.com/IlanOlivares/cualpuente/data/';
 // The Cloudflare Worker's address, once it is deployed (see worker/README.md).
-// Empty means: use the files the GitHub collector writes, and estimate drives.
-const WORKER = '';
+// Empty would mean: use the files the GitHub collector writes, and estimate drives.
+const WORKER = 'https://cualpuente.proud-base-a9ba.workers.dev';
 const LIVE_URL = WORKER ? `${WORKER}/latest.json` : `${DATA}latest.json`;
 const RECENT_URL = WORKER ? `${WORKER}/recent.json` : `${DATA}recent.json`;
 const DRIVE_URL = WORKER ? `${WORKER}/drive.json` : '';
