@@ -32,8 +32,11 @@ export function parseUpdateTime(updateTime, date, fetched) {
   const [mo, d, y] = date.split('/').map(Number);
   let t = Date.UTC(y, mo - 1, d, hour - offset, minute);
   // A reading stamped "11:00 pm" and fetched just after midnight belongs to yesterday.
+  // One stamped a little ahead does not: CBP posts some of them early.
   const now = new Date(fetched).getTime();
-  if (t - now > 10 * 60 * 1000) t -= 24 * 60 * 60 * 1000;
+  if (t - now > 12 * 60 * 60 * 1000) t -= 24 * 60 * 60 * 1000;
+  // "Midnight" posted early, late in the evening, is the one about to come.
+  else if (hour === 0 && minute === 0 && now - t > 23 * 60 * 60 * 1000 && now - t < 24 * 60 * 60 * 1000) t += 24 * 60 * 60 * 1000;
   return new Date(t).toISOString();
 }
 

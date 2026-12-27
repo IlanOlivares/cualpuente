@@ -31,12 +31,13 @@ export function hourChange(recent, id, mode, at, min) {
 }
 
 // CBP stamps every reading on the hour, even when the number changed at twenty
-// past. The collector notes when it first saw each change; use that when it fits.
+// past, or posted early. The collector notes when it first saw each change; use
+// that when it fits.
 export function seenAt(recent, at) {
   const last = recent[recent.length - 1];
   if (!at || !last || !last.t) return at;
   const gap = (new Date(last.t).getTime() - new Date(at).getTime()) / 60000;
-  return gap > 0 && gap < 75 ? last.t : at;
+  return Math.abs(gap) < 75 ? last.t : at;
 }
 
 const localClock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
