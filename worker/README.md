@@ -1,13 +1,13 @@
 # Collector on Cloudflare
 
-Replaces the GitHub Action schedule, which GitHub was not firing. Free plan is
-enough: one Worker, one KV namespace, a five-minute timer.
+A Worker named `cualpuente` in the Cloudflare account under
+hello@ilanolivares.com. It replaces the GitHub Action schedule, which GitHub
+was not firing. The free plan is enough.
 
-1. `cd worker && npx wrangler login`
-2. `npx wrangler kv namespace create DATA`, and paste the id into `wrangler.toml`
-3. Optional, for real drive times: `npx wrangler secret put TOMTOM_KEY`
-4. `npx wrangler deploy`
-5. Put the Worker's address in `WORKER` at the top of `assets/app.js`
+Cloudflare builds and deploys it from this folder on every push to `main`
+(Workers & Pages > cualpuente > Settings > Builds, path `worker`). Readings
+live in the KV namespace `cualpuente-data`.
 
-Without step 3 the Worker still collects wait times; the site keeps its rough
-drive estimate.
+For real drive times, add a secret named `TOMTOM_KEY` under Settings >
+Variables and secrets. Without it the Worker still collects wait times and the
+site keeps its rough drive estimate.
