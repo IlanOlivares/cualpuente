@@ -111,6 +111,8 @@
         "motionUsagePermission": false
       }]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": { "typedRoutes": true },
+    "owner": "ilanolivares",
+    "extra": { "eas": { "projectId": "2981b45e-1c70-4c7e-b5e1-7c7828fd0e55" } }
   }
 }
