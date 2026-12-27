@@ -7,7 +7,7 @@ import { SOURCE, normalize } from './normalize.js';
 const DATA = 'https://raw.githubusercontent.com/IlanOlivares/cualpuente/data/';
 const LIVE_URL = `${DATA}latest.json`;
 const RECENT_URL = `${DATA}recent.json`;
-const SAMPLE_URL = 'data/sample.json';
+const SAMPLE_URL = '/data/sample.json';
 const SITE_URL = 'https://cualpuente.com/';
 const TZ = 'America/Denver';
 const OLD_AFTER_MIN = 90;
@@ -20,7 +20,7 @@ const root = document.documentElement;
 
 const T = {
   es: {
-    title: '¿Cuál puente? El mejor puente para cruzar a El Paso ahorita',
+    title: '¿Cuál puente? Tiempos de espera Juárez–El Paso, ahorita',
     lead: 'Ahorita, cruza por',
     looking: 'Buscando el mejor puente',
     lane: { car: 'en carril general', ready: 'en Ready Lane', sentri: 'en SENTRI', walk: 'a pie' },
@@ -87,7 +87,7 @@ const T = {
     langLabel: 'Idioma',
   },
   en: {
-    title: '¿Cuál puente? The best bridge into El Paso right now',
+    title: 'Which bridge? Juárez to El Paso border wait times, right now',
     lead: 'Right now, take',
     looking: 'Finding the best bridge',
     lane: { car: 'in the general lanes', ready: 'in the Ready Lane', sentri: 'in SENTRI', walk: 'on foot' },
@@ -161,9 +161,16 @@ const saved = (() => {
   try { return JSON.parse(localStorage.getItem('cp:prefs')) || {}; } catch { return {}; }
 })();
 
+const PAGE_LANG = document.documentElement.dataset.page === 'en' ? 'en' : 'es';
+const HOME = { es: '/', en: '/en/' };
+// Someone who picked the other language before goes straight to it.
+if (!params.has('lang') && ['es', 'en'].includes(saved.lang) && saved.lang !== PAGE_LANG) {
+  location.replace(HOME[saved.lang] + location.search);
+}
+
 const state = {
-  lang: ['es', 'en'].includes(params.get('lang')) ? params.get('lang')
-    : saved.lang || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es'),
+  // Each language has its own address: / is Spanish, /en/ is English.
+  lang: ['es', 'en'].includes(params.get('lang')) ? params.get('lang') : PAGE_LANG,
   mode: MODES.includes(params.get('mode')) ? params.get('mode') : MODES.includes(saved.mode) ? saved.mode : 'car',
   origin: params.has('from') ? params.get('from') : saved.origin || null,
   // First visit: ask how they cross, then where from. Later: null, or the one
@@ -463,8 +470,8 @@ function render() {
   root.lang = state.lang;
   document.title = t.title;
 
-  document.querySelectorAll('.lang button').forEach((b) => {
-    b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
+  document.querySelectorAll('.lang a').forEach((a) => {
+    if (a.dataset.lang === state.lang) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   });
   document.querySelector('.lang').setAttribute('aria-label', t.langLabel);
 
@@ -664,8 +671,11 @@ $('install').addEventListener('click', async () => {
 
 /* ---------- Wiring ---------- */
 
-document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => {
-  state.lang = b.dataset.lang; save(); render();
+document.querySelectorAll('.lang a').forEach((a) => a.addEventListener('click', (event) => {
+  event.preventDefault();
+  state.lang = a.dataset.lang; save();
+  const keep = new URLSearchParams(location.search); keep.delete('lang');
+  location.href = HOME[a.dataset.lang] + (keep.size ? `?${keep}` : '');
 }));
 
 let resizeTimer;

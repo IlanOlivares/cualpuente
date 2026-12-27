@@ -60,3 +60,12 @@ Useful switches while designing: `?sky=dawn|day|sunset|night`, `?mode=car|ready|
 Wait times come from U.S. Customs and Border Protection's public feed (bwt.cbp.gov), which CBP updates about once an hour. This project is not affiliated with CBP or any government.
 
 Drive times are a rough estimate from straight-line distance, not live traffic.
+
+## Pages and search
+
+`index.html` (Spanish, `/`) and `en/index.html` (English, `/en/`) are written
+by `node scripts/build-pages.mjs` from `scripts/page.template.html`. Edit the
+template or the strings in the script, then run it; do not edit the two pages
+by hand. Titles, descriptions, canonical and hreflang links, share images
+(`assets/og-es.jpg`, `assets/og-en.jpg`) and structured data live there.
+`robots.txt` and `sitemap.xml` sit at the root.

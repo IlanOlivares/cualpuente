@@ -1,21 +1,37 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-page="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>¿Cuál puente? El mejor puente para cruzar a El Paso ahorita</title>
-<meta name="description" content="El mejor puente para cruzar de Juárez a El Paso ahorita, con los tiempos de espera de CBP. Which bridge to take from Juárez into El Paso right now.">
-<meta property="og:title" content="¿Cuál puente?">
-<meta property="og:description" content="El mejor puente para cruzar de Juárez a El Paso, ahorita.">
+<title>¿Cuál puente? Tiempos de espera Juárez–El Paso, ahorita</title>
+<meta name="description" content="El mejor puente para cruzar de Juárez a El Paso ahorita. Compara la fila en Santa Fe, Stanton, Libre, Zaragoza y Santa Teresa con los tiempos de espera de CBP.">
+<link rel="canonical" href="https://cualpuente.com/">
+<link rel="alternate" hreflang="es" href="https://cualpuente.com/">
+<link rel="alternate" hreflang="en" href="https://cualpuente.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://cualpuente.com/">
+<meta property="og:site_name" content="¿Cuál puente?">
+<meta property="og:title" content="¿Cuál puente? El mejor puente para cruzar a El Paso, ahorita">
+<meta property="og:description" content="Compara la fila en los cinco puentes de Juárez a El Paso y cruza por el más rápido.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cualpuente.com/">
+<meta property="og:locale" content="es_MX">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://cualpuente.com/assets/og-es.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="¿Cuál puente? El mejor puente para cruzar a El Paso, ahorita.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="¿Cuál puente? El mejor puente para cruzar a El Paso, ahorita">
+<meta name="twitter:description" content="Compara la fila en los cinco puentes de Juárez a El Paso y cruza por el más rápido.">
+<meta name="twitter:image" content="https://cualpuente.com/assets/og-es.jpg">
 <meta name="theme-color" content="#191b46">
 <meta name="apple-mobile-web-app-title" content="¿Cuál puente?">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"¿Cuál puente?","alternateName":"Cuál puente","url":"https://cualpuente.com/","description":"El mejor puente para cruzar de Juárez a El Paso ahorita. Compara la fila en Santa Fe, Stanton, Libre, Zaragoza y Santa Teresa con los tiempos de espera de CBP.","inLanguage":"es-MX","applicationCategory":"TravelApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"areaServed":[{"@type":"City","name":"Ciudad Juárez"},{"@type":"City","name":"El Paso"}]}</script>
 </head>
 <body>
 
@@ -23,10 +39,10 @@
   <div class="sky" aria-hidden="true"><div class="stars"></div></div>
 
   <header class="top">
-    <a class="mark" href="./" aria-label="¿Cuál puente?">¿cuál puente?</a>
+    <a class="mark" href="/" aria-label="¿Cuál puente?">¿cuál puente?</a>
     <div class="lang" role="group" aria-label="Idioma / Language">
-      <button type="button" data-lang="es" aria-pressed="true">ES</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <a href="/" hreflang="es" lang="es" data-lang="es" aria-current="true">ES</a>
+      <a href="/en/" hreflang="en" lang="en" data-lang="en">EN</a>
     </div>
   </header>
 
@@ -45,7 +61,7 @@
     </div>
 
     <section class="answer" aria-live="polite" aria-atomic="true">
-      <p class="lead" id="lead"></p>
+      <p class="lead" id="lead">Ahorita, cruza por</p>
       <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
       <p class="wait" id="wait"></p>
       <p class="trend" id="trend"></p>
@@ -81,11 +97,20 @@
     <p class="hint" id="action-hint" aria-live="polite"></p>
   </section>
 
+  <section class="about" id="about">
+    <h2>Tiempos de espera en los puentes de Juárez a El Paso</h2>
+    <p>¿Cuál puente? compara la fila en los cinco cruces hacia El Paso: Santa Fe (Paso del Norte), Stanton, el puente Libre (Córdova-Américas), Zaragoza (Ysleta) y Santa Teresa. Te dice cuál te conviene ahorita según tu carril, sea normal, Ready Lane, SENTRI o a pie, y la zona de Juárez de donde sales.</p>
+    <details class="notice"><summary>¿De dónde salen los tiempos?</summary><p>De CBP, la aduana de Estados Unidos, que publica su estimado de espera en cada puente más o menos cada hora. El camino al puente es un cálculo aproximado nuestro. Son estimados, no garantías.</p></details>
+    <details class="notice"><summary>¿Qué es el Ready Lane?</summary><p>Un carril para quienes llevan un documento con chip RFID, como la passport card, la visa láser reciente o la tarjeta de residente nueva. Todos los adultos del carro necesitan uno.</p></details>
+    <details class="notice"><summary>¿Y para cruzar de El Paso a Juárez?</summary><p>Todavía no hay una fuente pública y confiable de esos tiempos, así que por ahora sólo mostramos el cruce hacia El Paso.</p></details>
+  </section>
+
   <footer class="foot">
     <p id="foot-source"></p>
   </footer>
 </main>
 
-<script type="module" src="assets/app.js"></script>
+<noscript><p class="noscript">Esta página necesita JavaScript para mostrar los tiempos de espera.</p></noscript>
+<script type="module" src="/assets/app.js"></script>
 </body>
 </html>

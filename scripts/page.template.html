@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="{{LANG}}" data-page="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{URL}}">
+<link rel="alternate" hreflang="es" href="https://cualpuente.com/">
+<link rel="alternate" hreflang="en" href="https://cualpuente.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://cualpuente.com/">
+<meta property="og:site_name" content="¿Cuál puente?">
+<meta property="og:title" content="{{OG_TITLE}}">
+<meta property="og:description" content="{{OG_DESC}}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:locale" content="{{LOCALE}}">
+<meta property="og:locale:alternate" content="{{LOCALE_ALT}}">
+<meta property="og:image" content="https://cualpuente.com/assets/{{OG_IMAGE}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{OG_ALT}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{OG_TITLE}}">
+<meta name="twitter:description" content="{{OG_DESC}}">
+<meta name="twitter:image" content="https://cualpuente.com/assets/{{OG_IMAGE}}">
+<meta name="theme-color" content="#191b46">
+<meta name="apple-mobile-web-app-title" content="¿Cuál puente?">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/styles.css">
+<script type="application/ld+json">{{JSONLD}}</script>
+</head>
+<body>
+
+<div class="first">
+  <div class="sky" aria-hidden="true"><div class="stars"></div></div>
+
+  <header class="top">
+    <a class="mark" href="{{HOME}}" aria-label="¿Cuál puente?">¿cuál puente?</a>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <a href="/" hreflang="es" lang="es" data-lang="es"{{ES_CURRENT}}>ES</a>
+      <a href="/en/" hreflang="en" lang="en" data-lang="en"{{EN_CURRENT}}>EN</a>
+    </div>
+  </header>
+
+  <section class="ask" id="ask" hidden>
+    <p class="step" id="ask-step"></p>
+    <h1 id="ask-title"></h1>
+    <p class="sub" id="ask-sub"></p>
+    <div id="ask-body"></div>
+    <p class="hint" id="ask-note"></p>
+  </section>
+
+  <div class="home" id="home">
+    <div class="choices">
+      <button type="button" class="choice" id="pick-mode"></button>
+      <button type="button" class="choice" id="pick-origin"></button>
+    </div>
+
+    <section class="answer" aria-live="polite" aria-atomic="true">
+      <p class="lead" id="lead">{{LEAD}}</p>
+      <h1 class="bridge" id="bridge"><span id="bridge-name">&nbsp;</span></h1>
+      <p class="wait" id="wait"></p>
+      <p class="trend" id="trend"></p>
+      <p class="fresh" id="fresh"></p>
+    </section>
+
+    <button type="button" class="cue" id="see-others" hidden></button>
+  </div>
+</div>
+
+<main class="more" id="more">
+  <section id="others" hidden>
+    <h2 id="others-title"></h2>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section id="detail" hidden>
+    <h2 id="detail-title"></h2>
+    <p class="sub" id="detail-sub"></p>
+    <div class="chart" id="chart"></div>
+    <dl class="facts" id="facts"></dl>
+    <details class="notice" id="notice" hidden></details>
+  </section>
+
+  <section id="lanes" hidden>
+    <h2 id="lanes-title"></h2>
+    <dl class="lanes" id="lanes-list"></dl>
+  </section>
+
+  <section class="actions">
+    <button type="button" class="action primary" id="share"></button>
+    <button type="button" class="action" id="install" hidden></button>
+    <p class="hint" id="action-hint" aria-live="polite"></p>
+  </section>
+
+  <section class="about" id="about">
+    <h2>{{ABOUT_TITLE}}</h2>
+    <p>{{ABOUT_BODY}}</p>
+    <details class="notice"><summary>{{Q1}}</summary><p>{{A1}}</p></details>
+    <details class="notice"><summary>{{Q2}}</summary><p>{{A2}}</p></details>
+    <details class="notice"><summary>{{Q3}}</summary><p>{{A3}}</p></details>
+  </section>
+
+  <footer class="foot">
+    <p id="foot-source"></p>
+  </footer>
+</main>
+
+<noscript><p class="noscript">{{NOSCRIPT}}</p></noscript>
+<script type="module" src="/assets/app.js"></script>
+</body>
+</html>
