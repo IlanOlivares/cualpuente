@@ -61,3 +61,17 @@ Setting one fails with "try again" until both sides are ready:
 
 A real notification needs a real phone. To see one on the simulator, use
 `xcrun simctl push` with `{"aps":{"alert":{...}},"body":{"url":"/bridge/pdn?lane=ready"}}`.
+
+## Icons, language and vibration
+
+The icon, splash and notification artwork in `assets/` comes from the brand's
+own mark: `node scripts/build-brand.mjs` writes the SVGs, and each has a PNG of
+the same name, which is what the app uses. If the mark changes, export the PNGs
+again (1024 px; `notification.png` 96 px) and run `npm run ios`.
+
+The language follows the phone until someone picks one in "Acerca de". That
+screen links to the privacy and terms pages at `cualpuente.com/privacidad/`,
+`/terminos/`, `/en/privacy/` and `/en/terms/`: publish them before the app.
+
+`src/haptics.ts` holds the two small vibrations: a choice, and an alert set.
+They use `expo-haptics`, so each phone gives its own.

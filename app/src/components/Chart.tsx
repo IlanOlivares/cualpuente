@@ -3,7 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { chartShape, clock, dur, hourLabel, statusFor, type Status } from '../shared';
 import { useStore } from '../data/store';
 import { statusColor } from '../theme';
-import { Words } from './Words';
+import { Words, useVoice } from './Words';
 
 // The last point's dot reaches past the chart's edge, and a phone clips a
 // drawing to its box, so the box is this much wider on each side.
@@ -12,6 +12,7 @@ const EDGE = 8;
 // Today's readings for one bridge, drawn from the same shape as the site's chart.
 export function Chart({ id }: { id: string }) {
   const { recent, kind, mode, lang, t, usualOf } = useStore();
+  const voice = useVoice();
   const norm = usualOf(id);
   const shape = chartShape(recent as any, id, mode, norm as any) as any;
   if (!shape || !kind) return <Words soft size={14} style={{ marginTop: 22 }}>{t.chartEmpty}</Words>;
@@ -21,7 +22,7 @@ export function Chart({ id }: { id: string }) {
   const ticks: string[] = norm ? [0, 6, 12, 18, 24].map(hourLabel) : [at(first.at), at(last.at)];
   return (
     <View style={{ marginTop: 22 }}>
-      <View accessible accessibilityRole="image" accessibilityLabel={last ? t.chartAlt(first.v, last.v) : t.factUsual} style={{ aspectRatio: W / H }}>
+      <View accessible accessibilityLanguage={voice} accessibilityRole="image" accessibilityLabel={last ? t.chartAlt(first.v, last.v) : t.factUsual} style={{ aspectRatio: W / H }}>
         <View style={{ position: 'absolute', top: 0, bottom: 0, left: `${(-EDGE / W) * 100}%`, right: `${(-EDGE / W) * 100}%` }}>
         <Svg width="100%" height="100%" viewBox={`${-EDGE} 0 ${W + EDGE * 2} ${H}`}>
           {guides.map((g: any) => <Path key={g.v} d={`M0 ${g.y.toFixed(1)} H${W}`} stroke="rgba(255,255,255,0.16)" strokeWidth={1} strokeDasharray="2 4" />)}

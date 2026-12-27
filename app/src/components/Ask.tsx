@@ -1,34 +1,31 @@
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { MODES, ORIGINS, type Mode } from '../shared';
+import { tick } from '../haptics';
 import { locate } from '../data/location';
 import { useStore } from '../data/store';
 import { color, hairline } from '../theme';
 import { Icon } from './Icon';
+import { Link } from './Link';
 import { Arrive } from './Motion';
 import { Tap } from './Tap';
 import { Words } from './Words';
 
 export type Question = 'mode' | 'origin';
 
-export function Option({ title, sub, chosen, onPress, last, disabled }: { title: string; sub?: string; chosen?: boolean; onPress: () => void; last?: boolean; disabled?: boolean }) {
+// A choice in a list. `stays` when choosing it does not lead to another screen.
+export function Option({ title, sub, chosen, onPress, last, disabled, stays }: { title: string; sub?: string; chosen?: boolean; onPress: () => void; last?: boolean; disabled?: boolean; stays?: boolean }) {
   return (
-    <Tap onPress={onPress} disabled={disabled} accessibilityState={{ selected: chosen, disabled }} accessibilityLabel={sub ? `${title}. ${sub}` : title}
+    <Tap onPress={() => { tick(); onPress(); }} disabled={disabled} accessibilityState={{ selected: chosen, disabled }} accessibilityLabel={sub ? `${title}. ${sub}` : title}
       style={[{ minHeight: sub ? 74 : 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingVertical: 10, borderTopWidth: 0.7, borderTopColor: color.line }, last && hairline]}>
       <View style={{ flexShrink: 1 }}>
         <Words size={22} weight={chosen ? 700 : 500} tight={-0.03} lead={1.25}>{title}</Words>
         {sub ? <Words soft size={14}>{sub}</Words> : null}
       </View>
-      <Icon name="right" opacity={chosen ? 1 : 0.6} />
+      {stays ? (chosen ? <Icon name="check" size={18} /> : null) : <Icon name="right" opacity={chosen ? 1 : 0.6} />}
     </Tap>
   );
 }
-
-const Quiet = ({ text, onPress }: { text: string; onPress: () => void }) => (
-  <Tap onPress={onPress} style={{ alignSelf: 'flex-start', marginTop: 8 }}>
-    <Words soft size={15} style={{ textDecorationLine: 'underline' }}>{text}</Words>
-  </Tap>
-);
 
 // The two questions: asked once, and again whenever a choice is tapped.
 export function Ask({ question, first, onDone }: { question: Question; first: boolean; onDone: () => void }) {
@@ -71,10 +68,10 @@ export function Ask({ question, first, onDone }: { question: Question; first: bo
                 <Option title={o.name[lang]} chosen={!first && prefs.origin === o.id} last={i === ORIGINS.length - 1} onPress={() => pick(o.id)} />
               </Arrive>
             ))}
-            <Quiet text={first ? t.skip : t.noOrigin} onPress={() => pick(null)} />
+            <Link text={first ? t.skip : t.noOrigin} onPress={() => pick(null)} />
           </>
         )}
-        {first ? null : <Quiet text={t.cancel} onPress={onDone} />}
+        {first ? null : <Link text={t.cancel} onPress={onDone} />}
       </View>
       <Words soft size={13} style={{ marginTop: 'auto', paddingTop: 24 }}>{isMode ? t.remember : t.privacy}</Words>
     </View>

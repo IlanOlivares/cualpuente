@@ -1,10 +1,11 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, RefreshControl, ScrollView, Share, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, RefreshControl, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Answer, nameOf } from '../components/Answer';
 import { Ask, type Question } from '../components/Ask';
 import { Icon } from '../components/Icon';
+import { Link } from '../components/Link';
 import { Logo } from '../components/Logo';
 import { Arrive, Stage, useGo } from '../components/Motion';
 import { Others } from '../components/Others';
@@ -61,17 +62,21 @@ function Screen({ colours }: { colours: SkyColours }) {
 
   const { refresh, answer } = useStore();
   const [pulling, setPulling] = useState(false);
-  const pull = async () => { setPulling(true); await refresh(); setPulling(false); };
+  // Held a moment, so a quick refresh is still seen to happen.
+  const pull = async () => { setPulling(true); await Promise.all([refresh(), new Promise((r) => setTimeout(r, 700))]); setPulling(false); };
   const lit = !asking && answer ? statusColor[statusFor(answer.best.min) as Status] : undefined;
 
   return (
     <ScrollView ref={scroll} style={{ flex: 1 }} showsVerticalScrollIndicator={false}
       scrollEventThrottle={100} onScroll={(e) => setSkyShown(e.nativeEvent.contentOffset.y < first * 0.95)}
-      refreshControl={asking ? undefined : <RefreshControl refreshing={pulling} onRefresh={pull} tintColor="#ffffff" progressViewOffset={insets.top} />}>
+      refreshControl={asking ? undefined : <RefreshControl refreshing={pulling} onRefresh={pull} tintColor="transparent" progressViewOffset={insets.top} />}>
       <View onLayout={(e) => setFirst(e.nativeEvent.layout.height)} style={{ minHeight: height, paddingTop: Math.max(28, insets.top + 8), paddingBottom: Math.max(20, insets.bottom), paddingHorizontal: PAD }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: -height, height, backgroundColor: colours.sky[0] }} />
         <Sky colours={colours} active={focused && skyShown} />
         <View style={{ flex: 1, width: '100%', maxWidth: COLUMN, alignSelf: 'center' }}>
           <Logo lit={lit} />
+          {/* iPhone draws its own spinner behind the sky and the camera; Android's floats above. */}
+          {pulling && Platform.OS === 'ios' ? <ActivityIndicator color="#ffffff" style={{ position: 'absolute', right: 0, top: 6 }} /> : null}
           {asking ? <Ask key={asking} question={asking} first={!prefs.asked} onDone={done} /> : <Home onAsk={show} onMore={() => scroll.current?.scrollTo({ y: first - insets.top })} />}
         </View>
       </View>
@@ -113,29 +118,33 @@ function Home({ onAsk, onMore }: { onAsk: (q: Question) => void; onMore: () => v
   );
 }
 
-// Below the answer: its own details, the other bridges, and sharing.
+// Below the answer: the other bridges, sharing, and the app's other screens.
 function More({ bottom }: { bottom: number }) {
-  const { t, lang, mode, answer, ranked } = useStore();
+  const { t, lang, mode, kind, answer, ranked } = useStore();
   const open = useOpen();
   const router = useRouter();
-  if (!answer) return null;
-  const { best } = answer;
-  const name = nameOf(best.id, lang);
+  if (!kind) return null;
+  const best = answer?.best;
+  const name = best ? nameOf(best.id, lang) : '';
   const share = () => {
+    if (!best) return;
     const none = best.min! <= 2;
     const text = t.shareText(name, none ? t.noLine.toLowerCase() : `${dur(best.min!, lang)} ${t.line(t.lane[mode])}`, none ? t.lane[mode] : '').replace(/\s+\./, '.');
     Share.share({ message: `${text} ${SITE}` }).catch(() => {});
   };
   return (
     <View style={{ width: '100%', maxWidth: COLUMN + PAD * 2, alignSelf: 'center', paddingHorizontal: PAD, paddingTop: 40, paddingBottom: 48 + bottom, gap: 40 }}>
-      <View>
-        <Words accessibilityRole="header" soft size={15} weight={500}>{t.others}</Words>
-        <Others rows={ranked.filter((r) => r.id !== best.id)} onOpen={open} />
-      </View>
+      {best ? (
+        <View>
+          <Words accessibilityRole="header" soft size={15} weight={500}>{t.others}</Words>
+          <Others rows={ranked.filter((r) => r.id !== best.id)} onOpen={open} />
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Pill main text={t.share} onPress={share} />
-        <Pill text={t.today(name)} onPress={() => open(best.id)} />
+        {best ? <Pill main text={t.share} onPress={share} /> : null}
+        {best ? <Pill text={t.today(name)} onPress={() => open(best.id)} /> : null}
         <Pill text={t.alerts} onPress={() => router.push('/alerts')} />
+        <Link text={t.about} onPress={() => router.push('/about')} style={{ width: '100%' }} />
       </View>
     </View>
   );

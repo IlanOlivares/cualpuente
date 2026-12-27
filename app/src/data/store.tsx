@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import { Voice } from '../components/Words';
 import { nearestArea } from '../widgets/answers';
 import { showOnWidgets } from '../widgets/show';
 import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hourChange, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
@@ -122,7 +123,8 @@ function useStoreValue() {
 
 const Store = createContext<ReturnType<typeof useStoreValue> | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
-  return <Store.Provider value={useStoreValue()}>{children}</Store.Provider>;
+  const store = useStoreValue();
+  return <Store.Provider value={store}><Voice.Provider value={store.lang === 'en' ? 'en-US' : 'es-MX'}>{children}</Voice.Provider></Store.Provider>;
 }
 // The same screens for another lane, as when a widget set to that lane is tapped.
 export function LaneView({ mode, children }: { mode?: string; children: ReactNode }) {

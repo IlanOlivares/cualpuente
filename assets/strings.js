@@ -119,6 +119,19 @@ export const T = {
     pushIs: (name, wait) => `${name} está en ${wait}`,
     pushNoLine: (name) => `${name} está sin fila`,
     pushBody: (lane, time) => `${lane}, actualizado a las ${time}.`,
+    // About. The questions are the site's own; a test keeps them the same.
+    about: 'Acerca de cuálpuente',
+    questions: [
+      ['¿De dónde salen los tiempos?', 'De CBP, la aduana de Estados Unidos, que publica su estimado de espera en cada puente más o menos cada hora. El camino al puente es un cálculo aproximado nuestro. Son estimados, no garantías.'],
+      ['¿Qué es el Ready Lane?', 'Un carril para quienes llevan un documento con chip RFID, como la passport card, la visa láser reciente o la tarjeta de residente nueva. Todos los adultos del carro necesitan uno.'],
+      ['¿Y para cruzar de El Paso a Juárez?', 'Todavía no hay una fuente pública y confiable de esos tiempos, así que por ahora sólo mostramos el cruce hacia El Paso.'],
+    ],
+    sourceLink: 'Ver los tiempos en la página de CBP',
+    privacyAlerts: 'Si pones un aviso, guardamos el aviso y la clave que nos permite mandártelo. Se borran a más tardar un día después de que termina.',
+    feedback: '¿Qué le falta? Cuéntanos',
+    feedbackSubject: 'Idea para cuálpuente',
+    privacyPolicy: 'Política de privacidad',
+    terms: 'Términos de uso',
   },
   en: {
     title: 'Which bridge? Juárez to El Paso border wait times, right now',
@@ -232,6 +245,19 @@ export const T = {
     pushIs: (name, wait) => `${name} is at ${wait}`,
     pushNoLine: (name) => `${name} has no line`,
     pushBody: (lane, time) => `${lane}, updated at ${time}.`,
+    // About. The questions are the site's own; a test keeps them the same.
+    about: 'About cuálpuente',
+    questions: [
+      ['Where do the times come from?', 'From CBP, U.S. Customs and Border Protection, which posts its estimated wait at each bridge about once an hour. The drive to the bridge is our own rough estimate. These are estimates, not guarantees.'],
+      ['What is the Ready Lane?', 'A lane for travelers carrying an RFID-enabled document, such as a U.S. passport card, a recent border crossing card or a newer green card. Every adult in the car needs one.'],
+      ['What about crossing from El Paso to Juárez?', 'There is no reliable public source for those waits yet, so for now we only cover the crossing into El Paso.'],
+    ],
+    sourceLink: "See the times on CBP's page",
+    privacyAlerts: 'If you set an alert, we store the alert and the key that lets us send it to you. Both are deleted within a day after it ends.',
+    feedback: "What's missing? Tell us",
+    feedbackSubject: 'Idea for cuálpuente',
+    privacyPolicy: 'Privacy policy',
+    terms: 'Terms of use',
   },
 };
 

@@ -9,6 +9,7 @@ import { Pill } from '../../components/Pill';
 import { Words } from '../../components/Words';
 import { THRESHOLDS, useAlert } from '../../data/alerts';
 import { permission, type Permission } from '../../data/push';
+import { done } from '../../haptics';
 import { LaneView, useStore } from '../../data/store';
 import { BRIDGES, dur, waitWords } from '../../shared';
 
@@ -41,7 +42,7 @@ function Choose({ id }: { id: string }) {
     setBusy(true); setProblem(null);
     const result = await set({ bridge: id, mode, below, lang }, replace);
     setBusy(false);
-    if (result.is === 'set') router.replace('/alerts');
+    if (result.is === 'set') { done(); router.replace('/alerts'); }
     else if (result.is === 'taken') confirm(below, result.alert);
     else setProblem(result.is);
   };

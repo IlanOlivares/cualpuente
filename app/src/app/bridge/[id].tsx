@@ -1,15 +1,14 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Linking, View, useWindowDimensions } from 'react-native';
 import { nameOf } from '../../components/Answer';
 import { Chart } from '../../components/Chart';
 import { Dot } from '../../components/Dot';
-import { Icon } from '../../components/Icon';
+import { Fold } from '../../components/Fold';
+import { Link } from '../../components/Link';
 import { Arrive } from '../../components/Motion';
 import { Page } from '../../components/Page';
 import { Pill } from '../../components/Pill';
-import { Tap } from '../../components/Tap';
-import { Words } from '../../components/Words';
+import { Words, useVoice } from '../../components/Words';
 import { useAlert } from '../../data/alerts';
 import { LaneView, useStore } from '../../data/store';
 import { BRIDGES, CAMERAS, MODES, T, chartShape, clock, dur, easesAt, hourLabel, hoursText, laneFor, statusFor, tollFor, waitWords, type Lane, type Mode, type Status } from '../../shared';
@@ -19,24 +18,12 @@ const CAMERA_PAGE = 'https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php';
 
 function Fact({ label, value, status }: { label: string; value: string; status?: Status }) {
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={[hairline, { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16, paddingVertical: 13 }]}>
+    <View accessible accessibilityLanguage={useVoice()} accessibilityLabel={`${label}: ${value}`} style={[hairline, { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16, paddingVertical: 13 }]}>
       <Words soft>{label}</Words>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 }}>
         {status ? <Dot status={status} size={10} /> : null}
         <Words weight={500} style={{ flexShrink: 1 }}>{value}</Words>
       </View>
-    </View>
-  );
-}
-
-function Notice({ title, children }: { title: string; children: string[] }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={hairline}>
-      <Tap onPress={() => setOpen(!open)} accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Words soft style={{ flexShrink: 1 }}>{title}</Words><Icon name={open ? 'down' : 'right'} opacity={0.6} />
-      </Tap>
-      {open ? children.map((text, i) => <Words key={i} soft size={i ? 12 : 14} style={{ paddingBottom: 16 }}>{text}</Words>) : null}
     </View>
   );
 }
@@ -51,6 +38,7 @@ function Detail({ id }: { id: string }) {
   const { t, lang, data, kind, ranked, mode, origin, recent, notices, changeOf, usualOf, freshness } = useStore();
   const router = useRouter();
   const { alert } = useAlert();
+  const voice = useVoice();
   const { fontScale } = useWindowDimensions();
   if (!BRIDGES.some((b) => b.id === id)) return <Redirect href="/" />;
 
@@ -88,7 +76,7 @@ function Detail({ id }: { id: string }) {
             {row.lanesOpen !== null && row.lanesOpen !== undefined ? <Fact label={t.factLanes} value={String(row.lanesOpen)} /> : null}
             {toll !== null ? <Fact label={t.factToll} value={toll ? t.tollPesos(toll) : t.tollFree} /> : null}
             {raw.hours ? <Fact label={t.factHours} value={hoursText(raw.hours, lang)} /> : null}
-            {notice ? (spanish ? <Notice title={T.es.noticeEs}>{[spanish, `${T.es.noticeAuto} ${notice}`]}</Notice> : <Notice title={t.factNotice}>{[notice]}</Notice>) : null}
+            {notice ? (spanish ? <Fold title={T.es.noticeEs}>{[spanish, `${T.es.noticeAuto} ${notice}`]}</Fold> : <Fold title={t.factNotice}>{[notice]}</Fold>) : null}
           </Arrive>
           {row.state !== 'na' ? (
             <View style={{ marginTop: 28 }}>
@@ -97,9 +85,7 @@ function Detail({ id }: { id: string }) {
             </View>
           ) : null}
           {CAMERAS.includes(id) ? (
-            <Tap accessibilityRole="link" onPress={() => Linking.openURL(CAMERA_PAGE).catch(() => {})} style={{ marginTop: 12 }}>
-              <Words soft size={15} style={{ textDecorationLine: 'underline' }}>{t.cams}</Words>
-            </Tap>
+            <Link web text={t.cams} onPress={() => Linking.openURL(CAMERA_PAGE).catch(() => {})} style={{ marginTop: 12 }} />
           ) : null}
           <Words accessibilityRole="header" soft size={15} weight={500} style={{ marginTop: 40 }}>{t.otherLanes}</Words>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, rowGap: 14 }}>
@@ -107,7 +93,7 @@ function Detail({ id }: { id: string }) {
               const lane = laneFor(raw, m) as Lane;
               const value = lane.state === 'open' ? waitWords(lane.min!, lang) : stateWord(lane.state);
               return (
-                <View key={m} accessible accessibilityLabel={`${t.mode[m]}: ${value}`} style={{ width: `${100 / Math.min(columns, 3)}%`, paddingRight: 10 }}>
+                <View key={m} accessible accessibilityLanguage={voice} accessibilityLabel={`${t.mode[m]}: ${value}`} style={{ width: `${100 / Math.min(columns, 3)}%`, paddingRight: 10 }}>
                   <Words soft size={12}>{t.mode[m]}</Words>
                   <Words weight={500} tight={-0.02}>{value}</Words>
                 </View>

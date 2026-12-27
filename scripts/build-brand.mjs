@@ -46,7 +46,16 @@ function icon(size, kind) {
     + `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})">${mark('#ffffff', SUN, kind)}</g>`, `0 0 ${size} ${size}`);
 }
 
+// The app's artwork: a square with the mark a given share of its height. Phones
+// round the corners themselves. Android shows only the middle 72 of 108.
+function square(size, share, fg, lit, kind, ground) {
+  const h = size * share, w = h * 92 / 76, scale = h / 76;
+  return svg((ground ? `<rect width="${size}" height="${size}" fill="${ground}"/>` : '')
+    + `<g transform="translate(${((size - w) / 2 - size * share * 0.035).toFixed(2)} ${((size - h) / 2).toFixed(2)}) scale(${scale.toFixed(4)})">${mark(fg, lit, kind)}</g>`, `0 0 ${size} ${size}`);
+}
+
 mkdirSync(new URL('brand/', root), { recursive: true });
+mkdirSync(new URL('app/assets/', root), { recursive: true });
 const out = {
   'brand/mark-on-night.svg': svg(mark('#ffffff', SUN)),
   'brand/mark-on-white.svg': svg(mark(INK, SUN_DEEP)),
@@ -56,6 +65,12 @@ const out = {
   'brand/icon.svg': icon(512, 'full'),
   'brand/icon-small.svg': icon(64, 'small'),
   'favicon.svg': icon(64, 'small'),
+  // Each has a PNG of the same name beside it, which is what the app uses.
+  'app/assets/icon.svg': square(1024, 0.57, '#ffffff', SUN, 'full', NIGHT),
+  'app/assets/android-front.svg': square(1024, 0.57 * 72 / 108, '#ffffff', SUN, 'full'),
+  'app/assets/android-one-colour.svg': square(1024, 0.57 * 72 / 108, '#ffffff', '#ffffff', 'flat'),
+  'app/assets/splash.svg': square(1024, 0.76, '#ffffff', SUN, 'full'),
+  'app/assets/notification.svg': square(96, 0.7, '#ffffff', '#ffffff', 'small'),
 };
 for (const [file, text] of Object.entries(out)) writeFileSync(new URL(file, root), text);
 console.log('wrote', Object.keys(out).join(', '));

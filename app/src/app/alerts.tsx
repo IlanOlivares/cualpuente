@@ -4,7 +4,7 @@ import { nameOf } from '../components/Answer';
 import { Arrive } from '../components/Motion';
 import { Page } from '../components/Page';
 import { Pill } from '../components/Pill';
-import { Words } from '../components/Words';
+import { Words, useVoice } from '../components/Words';
 import { useAlert } from '../data/alerts';
 import { useStore } from '../data/store';
 import { clock, dur } from '../shared';
@@ -13,6 +13,7 @@ import { color, hairline } from '../theme';
 export default function Alerts() {
   const { t, lang } = useStore();
   const { alert, remove } = useAlert();
+  const voice = useVoice();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const take = async () => { setBusy(true); setFailed(!(await remove())); setBusy(false); };
@@ -24,7 +25,7 @@ export default function Alerts() {
       </Arrive>
       {alert ? (
         <Arrive order={1} style={{ marginTop: 28 }}>
-          <View accessible style={[hairline, { borderTopWidth: 0.7, borderTopColor: color.line, paddingVertical: 18, gap: 3 }]}>
+          <View accessible accessibilityLanguage={voice} style={[hairline, { borderTopWidth: 0.7, borderTopColor: color.line, paddingVertical: 18, gap: 3 }]}>
             <Words size={22} weight={500} tight={-0.03} lead={1.25}>{nameOf(alert.bridge, lang)}</Words>
             <Words>{t.alertBelow(dur(alert.below, lang))}</Words>
             <Words soft size={14}>{`${t.mode[alert.mode]}. ${t.alertUntil(clock(alert.expires, lang))}.`}</Words>

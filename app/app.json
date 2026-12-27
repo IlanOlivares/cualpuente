@@ -4,6 +4,7 @@
     "slug": "cualpuente",
     "scheme": "cualpuente",
     "version": "1.0.0",
+    "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0c1233",
@@ -12,18 +13,37 @@
     "ios": {
       "bundleIdentifier": "com.cualpuente.app",
       "supportsTablet": false,
-      "infoPlist": { "CFBundleDevelopmentRegion": "es", "CFBundleAllowMixedLocalizations": true }
+      "infoPlist": { "CFBundleDevelopmentRegion": "es", "CFBundleAllowMixedLocalizations": true },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+          }
+        ]
+      }
     },
-    "android": { "package": "com.cualpuente.app" },
+    "android": {
+      "package": "com.cualpuente.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0c1233",
+        "foregroundImage": "./assets/android-front.png",
+        "monochromeImage": "./assets/android-one-colour.png"
+      },
+      "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.SYSTEM_ALERT_WINDOW"]
+    },
     "plugins": [
       "expo-router",
       "expo-localization",
       "expo-font",
       "expo-sqlite",
       "expo-status-bar",
-      ["expo-splash-screen", { "backgroundColor": "#0c1233" }],
+      ["expo-splash-screen", { "backgroundColor": "#0c1233", "image": "./assets/splash.png", "imageWidth": 120 }],
       "expo-background-task",
-      ["expo-notifications", { "color": "#0c1233", "defaultChannel": "alerts" }],
+      ["expo-notifications", { "icon": "./assets/notification.png", "color": "#0c1233", "defaultChannel": "alerts" }],
       ["expo-widgets", {
         "enableAndroid": true,
         "widgets": [

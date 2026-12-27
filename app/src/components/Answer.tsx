@@ -7,7 +7,7 @@ import { Dot } from './Dot';
 import { Icon } from './Icon';
 import { Arrive } from './Motion';
 import { Tap } from './Tap';
-import { Words } from './Words';
+import { Words, useVoice } from './Words';
 
 export const nameOf = (id: string, lang: 'es' | 'en') => BRIDGES.find((b) => b.id === id)!.name[lang];
 
@@ -15,12 +15,13 @@ export const nameOf = (id: string, lang: 'es' | 'en') => BRIDGES.find((b) => b.i
 export function Answer({ onOpen }: { onOpen: (id: string) => void }) {
   const { t, lang, kind, answer, origin, mode, changeOf, freshness } = useStore();
   const { fontScale } = useWindowDimensions();
+  const voice = useVoice();
   const center = { textAlign: 'center' } as const;
 
   if (!answer) {
     const [lead, name, wait] = !kind ? [t.looking, '', ''] : kind === 'failed' ? [t.failLead, t.failName, t.failWait] : [t.noneLead, t.noneName, t.noneWait(t.lane[mode])];
     return (
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[lead, name, wait].filter(Boolean).join('. ')} style={{ alignItems: 'center' }}>
+      <View accessible accessibilityLanguage={voice} accessibilityLiveRegion="polite" accessibilityLabel={[lead, name, wait].filter(Boolean).join('. ')} style={{ alignItems: 'center' }}>
         <Words soft size={16} weight={500} style={center}>{lead}</Words>
         {name ? <BridgeName name={name} /> : null}
         {wait ? <Words size={16} weight={500} style={[center, { marginTop: 24 }]}>{wait}</Words> : null}
