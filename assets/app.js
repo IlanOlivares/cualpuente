@@ -32,15 +32,15 @@ const T = {
     lane: { car: 'en carril general', ready: 'en Ready Lane', sentri: 'en SENTRI', walk: 'a pie' },
     line: (lane) => `de fila ${lane}`,
     inLine: 'de fila',
-    plusDrive: (m) => `de fila, más unos ${m} de camino`,
+    plusDrive: (m) => `de fila, más unos ${dur(m, 'es')} de camino`,
     seeOthers: 'Los otros puentes',
     hintSetShort: 'Camino aproximado',
     factTrend: 'Última hora',
-    trendShort: (d) => (d >= 5 ? `Subió ${d} min` : d <= -5 ? `Bajó ${-d} min` : 'Sin cambio'),
+    trendShort: (d) => (d >= 5 ? `Subió ${dur(d, 'es')}` : d <= -5 ? `Bajó ${dur(-d, 'es')}` : 'Sin cambio'),
     noLine: 'Sin fila',
-    drive: (m) => `Más unos ${m} min de camino`,
-    trendUp: (d) => `Subiendo: ${d} min más que hace una hora`,
-    trendDown: (d) => `Bajando: ${d} min menos que hace una hora`,
+    drive: (m) => `Más unos ${dur(m, 'es')} de camino`,
+    trendUp: (d) => `Subiendo: ${dur(d, 'es')} más que hace una hora`,
+    trendDown: (d) => `Bajando: ${dur(d, 'es')} menos que hace una hora`,
     trendFlat: 'Estable desde hace una hora',
     fresh: (time) => `Lectura de las ${time}. Tiempos estimados, no garantizados.`,
     old: (time, age) => `Ojo: la última lectura es de las ${time}, hace ${age}.`,
@@ -72,7 +72,7 @@ const T = {
     state: { closed: 'Cerrado', na: 'No aplica', pending: 'Sin lectura' },
     today: (name) => `${name} hoy`,
     todaySub: (lane, time) => `La fila ${lane} desde las ${time}`,
-    chartAlt: (a, b) => `La fila pasó de ${a} a ${b} minutos`,
+    chartAlt: (a, b) => `La fila pasó de ${dur(a, 'es')} a ${dur(b, 'es')}`,
     chartEmpty: 'La gráfica de hoy aparece cuando haya unas horas de lecturas.',
     factWait: 'Fila',
     factLanes: 'Carriles abiertos',
@@ -90,7 +90,7 @@ const T = {
     iosHint: 'En iPhone: toca Compartir en Safari y luego "Agregar a inicio".',
     min: 'min',
     h: 'h',
-    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. Son estimados, cambian rápido y no están garantizados. El tiempo de camino es un cálculo aproximado, no tráfico en vivo. Confirma antes de salir. Cuálpuente no es parte de CBP ni de ningún gobierno.',
+    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. Son estimados, cambian rápido y no están garantizados. El tiempo de camino también es un estimado. Confirma antes de salir. Cuálpuente no es parte de CBP ni de ningún gobierno.',
     langLabel: 'Idioma',
   },
   en: {
@@ -100,15 +100,15 @@ const T = {
     lane: { car: 'in the general lanes', ready: 'in the Ready Lane', sentri: 'in SENTRI', walk: 'on foot' },
     line: (lane) => `in line ${lane}`,
     inLine: 'in line',
-    plusDrive: (m) => `in line, plus about ${m} to get there`,
+    plusDrive: (m) => `in line, plus about ${dur(m, 'en')} to get there`,
     seeOthers: 'The other bridges',
     hintSetShort: 'Approximate drive',
     factTrend: 'Past hour',
-    trendShort: (d) => (d >= 5 ? `Up ${d} min` : d <= -5 ? `Down ${-d} min` : 'No change'),
+    trendShort: (d) => (d >= 5 ? `Up ${dur(d, 'en')}` : d <= -5 ? `Down ${dur(-d, 'en')}` : 'No change'),
     noLine: 'No line',
-    drive: (m) => `Plus about ${m} min to get there`,
-    trendUp: (d) => `Growing: ${d} min longer than an hour ago`,
-    trendDown: (d) => `Shrinking: ${d} min shorter than an hour ago`,
+    drive: (m) => `Plus about ${dur(m, 'en')} to get there`,
+    trendUp: (d) => `Growing: ${dur(d, 'en')} longer than an hour ago`,
+    trendDown: (d) => `Shrinking: ${dur(d, 'en')} shorter than an hour ago`,
     trendFlat: 'Steady for the past hour',
     fresh: (time) => `Reading from ${time}. Estimated times, not guaranteed.`,
     old: (time, age) => `Heads up: the last reading is from ${time}, ${age} ago.`,
@@ -140,7 +140,7 @@ const T = {
     state: { closed: 'Closed', na: 'Not offered', pending: 'No reading' },
     today: (name) => `${name} today`,
     todaySub: (lane, time) => `The line ${lane} since ${time}`,
-    chartAlt: (a, b) => `The line went from ${a} to ${b} minutes`,
+    chartAlt: (a, b) => `The line went from ${dur(a, 'en')} to ${dur(b, 'en')}`,
     chartEmpty: "Today's chart appears once there are a few hours of readings.",
     factWait: 'Line',
     factLanes: 'Lanes open',
@@ -158,7 +158,7 @@ const T = {
     iosHint: 'On iPhone: tap Share in Safari, then "Add to Home Screen".',
     min: 'min',
     h: 'h',
-    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. They are estimates, change quickly and are not guaranteed. Drive time is a rough calculation, not live traffic. Check before you leave. Cuálpuente is not part of CBP or any government.',
+    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. They are estimates, change quickly and are not guaranteed. Drive time is an estimate too. Check before you leave. Cuálpuente is not part of CBP or any government.',
     langLabel: 'Language',
   },
 };
@@ -262,13 +262,17 @@ const dayText = (iso) => new Intl.DateTimeFormat(locale(),
 
 const dayKey = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
 
-function ageText(minutes) {
-  const t = T[state.lang];
-  if (minutes < 60) return `${Math.max(1, Math.round(minutes))} ${t.min}`;
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes - h * 60);
+// Minutes as people say them: 45 min, 1 h, 2 h 4 min.
+function dur(minutes, lang = state.lang) {
+  const t = T[lang];
+  const total = Math.round(minutes);
+  if (total < 60) return `${total} ${t.min}`;
+  const h = Math.floor(total / 60);
+  const m = total - h * 60;
   return m ? `${h} ${t.h} ${m} ${t.min}` : `${h} ${t.h}`;
 }
+
+const ageText = (minutes) => dur(Math.max(1, minutes));
 
 function hoursText(raw) {
   const t = T[state.lang];
@@ -450,7 +454,7 @@ const chevron = (d) => {
 
 function waitWords(min) {
   const t = T[state.lang];
-  return min <= 2 ? t.noLine : `${min} ${t.min}`;
+  return min <= 2 ? t.noLine : dur(min);
 }
 
 function drawChart(id) {
@@ -467,21 +471,34 @@ function drawChart(id) {
     box.replaceChildren(el('p', 'empty', t.chartEmpty));
     return;
   }
-  const W = 342, H = 112, top = 10, base = 100;
+  const W = 342, H = 132, top = 14, base = 120;
   const t0 = points[0].at, t1 = points[points.length - 1].at;
-  const max = Math.max(30, ...points.map((p) => p.v));
-  const xy = points.map((p) => [((p.at - t0) / (t1 - t0 || 1)) * W, base - (p.v / max) * (base - top)]);
+  // The scale ends on a round figure, so the guide lines read as plain times.
+  const peak = Math.max(...points.map((p) => p.v));
+  const step = peak <= 30 ? 15 : peak <= 60 ? 30 : peak <= 180 ? 60 : 120;
+  const max = Math.max(2 * step, Math.ceil(peak / step) * step);
+  const y = (v) => base - (v / max) * (base - top);
+  const xy = points.map((p) => [((p.at - t0) / (t1 - t0 || 1)) * W, y(p.v)]);
   const last = points[points.length - 1];
 
   const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t.chartAlt(points[0].v, last.v) });
+  const guides = [max, max / 2];
   chart.append(
-    svg('path', { d: `M0 ${base + 8} H${W}`, stroke: 'rgba(255,255,255,0.28)', 'stroke-width': 1 }),
+    ...guides.map((v) => svg('path', { d: `M0 ${y(v).toFixed(1)} H${W}`, stroke: 'rgba(255,255,255,0.16)', 'stroke-width': 1, 'stroke-dasharray': '2 4' })),
+    svg('path', { d: `M0 ${base} H${W}`, stroke: 'rgba(255,255,255,0.28)', 'stroke-width': 1 }),
     svg('polyline', { points: xy.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
     svg('circle', { cx: xy[xy.length - 1][0].toFixed(1), cy: xy[xy.length - 1][1].toFixed(1), r: 5, fill: `var(--${statusFor(last.v)})`, stroke: '#ffffff', 'stroke-width': 2 }),
   );
+  // Labels sit over the drawing as text, so they stay one size on every screen.
+  const plot = el('div', 'plot');
+  plot.append(chart, ...[...guides, 0].map((v) => {
+    const label = el('span', 'guide', v ? dur(v) : t.noLine);
+    label.style.top = `${(y(v) / H) * 100}%`;
+    return label;
+  }));
   const axis = el('div', 'axis');
   axis.append(el('span', '', clock(new Date(t0).toISOString())), el('span', '', clock(new Date(t1).toISOString())));
-  box.replaceChildren(chart, axis);
+  box.replaceChildren(plot, axis);
   $('detail-sub').textContent = t.todaySub(t.lane[state.mode], clock(new Date(t0).toISOString()));
 }
 
@@ -626,7 +643,7 @@ function paint() {
     dot.dataset.status = open ? statusFor(r.min) : 'none';
     const label = el('span');
     label.append(el('span', 'name', bridgeById[r.id].name[state.lang]));
-    const total = el('span', 'total', open ? `${origin ? r.total : r.min} ${t.min}` : t.state[r.state] || t.state.pending);
+    const total = el('span', 'total', open ? dur(origin ? r.total : r.min) : t.state[r.state] || t.state.pending);
     return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => {
       state.selected = r.id;
       render();
@@ -655,7 +672,7 @@ function paint() {
     $('facts').replaceChildren(...[
       fact(t.factWait, row.min !== null ? waitWords(row.min) : t.state[row.state] || t.state.pending),
       moved !== null ? fact(t.factTrend, t.trendShort(moved)) : null,
-      origin && row.min !== null && row.drive ? fact(t.hintSetShort, `${row.drive} ${t.min}`) : null,
+      origin && row.min !== null && row.drive ? fact(t.hintSetShort, dur(row.drive)) : null,
       row.lanesOpen !== null && row.lanesOpen !== undefined ? fact(t.factLanes, String(row.lanesOpen)) : null,
       raw.hours ? fact(t.factHours, hoursText(raw.hours)) : null,
     ].filter(Boolean));
@@ -686,7 +703,7 @@ function paint() {
 
   state.answer = v ? {
     name: bridgeById[v.best.id].name[state.lang],
-    wait: v.best.min <= 2 ? t.noLine.toLowerCase() : `${v.best.min} ${t.min} ${t.line(t.lane[state.mode])}`,
+    wait: v.best.min <= 2 ? t.noLine.toLowerCase() : `${dur(v.best.min)} ${t.line(t.lane[state.mode])}`,
     lane: v.best.min <= 2 ? t.lane[state.mode] : '',
   } : null;
 }
