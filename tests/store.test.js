@@ -36,10 +36,12 @@ test('the review notes and screenshot list use the app’s own words', () => {
   for (const lang of ['es', 'en']) for (const word of [T[lang].alertAsk, T[lang].about, T[lang].mode.walk]) expect(notes).toContain(word);
 });
 
-test('the pages the app links to are the ones the drafts are for', () => {
+test('the pages the app links to exist, with nothing left to fill in', () => {
   const about = read('app/src/app/about.tsx');
   for (const path of ['privacidad', 'terminos', 'en/privacy', 'en/terms']) {
     expect(about).toContain(`https://cualpuente.com/${path}/`);
-    expect(read(`app/store/pages/${path}/index.html`)).toContain('noindex');
+    const page = read(`${path}/index.html`);
+    expect(page).toContain(`<link rel="canonical" href="https://cualpuente.com/${path}/">`);
+    expect(page).not.toMatch(/\[\[|undefined|noindex|Borrador|Draft/);
   }
 });

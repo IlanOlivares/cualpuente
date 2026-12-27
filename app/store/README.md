@@ -6,13 +6,12 @@
 | [screenshots.md](screenshots.md) | Which pictures to take, with captions and alt text |
 | [answers.md](answers.md) | Privacy, data safety, age and other store questions |
 | [review-notes.md](review-notes.md) | What to tell the people who review the app |
-| [pages/](pages/) | Drafts of the privacy policy and terms of use |
+| `scripts/build-legal.mjs` | The privacy policy and terms of use, which it writes for the site |
 
 ## Before submitting
 
-1. Read the policy and terms, fill in the names marked `[[…]]` at the top of
-   `scripts/build-legal.mjs`, then run `node scripts/build-legal.mjs --publish`.
-   It refuses while any are left. The app and both listings link to these pages.
+1. Have a lawyer read the policy and terms. They name cuálpuente and its email,
+   not a person or an address, which Mexican privacy law may require.
 2. Turn alerts on (`worker/README.md`), and see one arrive on a real iPhone and
    a real Android phone.
 3. Take the screenshots from the version being submitted.
