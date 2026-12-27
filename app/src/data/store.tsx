@@ -1,27 +1,18 @@
-import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import { nearestArea } from '../widgets/answers';
+import { showOnWidgets } from '../widgets/show';
 import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hourChange, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
-import { getDrive, getNotices, getReading, getRecent, getTypical, type Drive, type Notices, type Recent, type Typical } from './api';
+import { getDrive, getNotices, getReading, getRecent, getTypical, minutesNow, type Drive, type Notices, type Recent, type Typical } from './api';
 import { locate, type Place } from './location';
+import { firstPrefs, langOf, type Prefs } from './prefs';
 import { read, write } from './storage';
 
-type Prefs = { mode: Mode; origin: string | null; asked: boolean; lang?: Lang };
 type Kind = 'live' | 'cached' | 'failed' | null;
 
 const REFRESH_MS = 5 * 60000;
 const RETRY_MS = 60000; // the offline screen promises another try in a minute
-const DRIVE_FRESH_MS = 45 * 60000;
 const PATIENCE_MS = 3000; // how long to look for a new reading before showing the saved one
-
-function firstPrefs(): Prefs {
-  const saved = read<Partial<Prefs>>('prefs') || {};
-  const known = saved.origin === 'geo' || ORIGINS.some((o) => o.id === saved.origin);
-  return {
-    mode: MODES.includes(saved.mode as Mode) ? (saved.mode as Mode) : 'car',
-    origin: known ? saved.origin! : null, asked: Boolean(saved.asked), lang: saved.lang,
-  };
-}
 
 function useStoreValue() {
   const [prefs, setPrefs] = useState(firstPrefs);
@@ -91,14 +82,22 @@ function useStoreValue() {
     locate(false).then((place) => (place ? setGeo(place) : change({ origin: null })));
   }, [prefs.origin, geo, change]);
 
-  const lang: Lang = prefs.lang || (getLocales()[0]?.languageCode === 'en' ? 'en' : 'es');
+  const lang = langOf(prefs);
   const named = ORIGINS.find((o) => o.id === prefs.origin) || null;
   const origin = prefs.origin === 'geo' ? geo : named;
-  const { mode } = prefs;
+  useEffect(() => { if (geo && nearestArea(geo) !== prefs.near) change({ near: nearestArea(geo) }); }, [geo, prefs.near, change]);
 
-  return useMemo(() => {
+  // The widgets show what the app knows, as soon as it knows it.
+  useEffect(() => {
+    if (!data || kind !== 'live') return;
+    const soon = setTimeout(() => showOnWidgets({ reading: data, recent, drive }, prefs), 400);
+    return () => clearTimeout(soon);
+  }, [data, kind, recent, drive, prefs]);
+
+  // Everything the screens read, for one lane: normally the person's own.
+  const viewAs = useCallback((mode: Mode) => {
     const t = T[lang];
-    const measured = drive && now - Date.parse(drive.at) < DRIVE_FRESH_MS ? drive.minutes : null;
+    const measured = minutesNow(drive, now);
     const ranked = (data ? rank(data, mode, origin as any, measured as any) : []) as Row[];
     const live = kind === 'live';
     return {
@@ -117,12 +116,20 @@ function useStoreValue() {
         return { old, text: old ? t.old(clock(seen, lang), ageText(age, lang)) : t.fresh(clock(seen, lang)), time: clock(seen, lang) };
       },
     };
-  }, [prefs, change, refresh, data, kind, recent, typical, drive, notices, geo, now, lang, mode, origin, named]);
+  }, [prefs, change, refresh, data, kind, recent, typical, drive, notices, geo, now, lang, origin, named]);
+  return useMemo(() => ({ ...viewAs(prefs.mode), viewAs }), [viewAs, prefs.mode]);
 }
 
 const Store = createContext<ReturnType<typeof useStoreValue> | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   return <Store.Provider value={useStoreValue()}>{children}</Store.Provider>;
+}
+// The same screens for another lane, as when a widget set to that lane is tapped.
+export function LaneView({ mode, children }: { mode?: string; children: ReactNode }) {
+  const store = useStore();
+  const { viewAs } = store;
+  const value = useMemo(() => (MODES.includes(mode as Mode) ? { ...viewAs(mode as Mode), viewAs } : store), [mode, store, viewAs]);
+  return <Store.Provider value={value}>{children}</Store.Provider>;
 }
 export function useStore() {
   const store = useContext(Store);

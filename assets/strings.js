@@ -88,6 +88,12 @@ export const T = {
     sayWait: (wait, drive) => `${wait} de fila${drive ? `, más unos ${drive} de camino` : ''}.`,
     sayNoLine: (drive) => `Sin fila${drive ? `, más unos ${drive} de camino` : ''}.`,
     sayFresh: (time) => `Actualizado a las ${time}.`,
+    // Widgets.
+    widgetFresh: (time) => `Actualizado ${time}`,
+    widgetOld: (when) => `Lectura vieja: ${when}`,
+    widgetOldShort: 'Vieja',
+    widgetOpen: 'Abre la app para ver tu puente.',
+    widgetSame: 'Igual que en la app',
   },
   en: {
     title: 'Which bridge? Juárez to El Paso border wait times, right now',
@@ -170,6 +176,12 @@ export const T = {
     sayWait: (wait, drive) => `${wait} in line${drive ? `, plus about ${drive} to get there` : ''}.`,
     sayNoLine: (drive) => `No line${drive ? `, plus about ${drive} to get there` : ''}.`,
     sayFresh: (time) => `Updated at ${time}.`,
+    // Widgets.
+    widgetFresh: (time) => `Updated ${time}`,
+    widgetOld: (when) => `Old reading: ${when}`,
+    widgetOldShort: 'Old',
+    widgetOpen: 'Open the app to see your bridge.',
+    widgetSame: 'Same as the app',
   },
 };
 
@@ -181,6 +193,10 @@ export const clock = (iso, lang) => new Intl.DateTimeFormat(locale(lang),
 
 export const dayText = (iso, lang) => new Intl.DateTimeFormat(locale(lang),
   { day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso));
+
+// The day in few letters: 26 dic, Dec 26.
+export const dayShort = (iso, lang) => new Intl.DateTimeFormat(locale(lang),
+  { day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso)).replace(/ de |\./g, (x) => (x === '.' ? '' : ' '));
 
 // Minutes as people say them: 45 min, 1 h, 2 h 4 min.
 export function dur(minutes, lang) {

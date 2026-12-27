@@ -34,4 +34,6 @@ const optional = <T,>(file: string, ok: (d: any) => boolean): Promise<T | null> 
 export const getRecent = () => optional<Recent>('recent', Array.isArray);
 export const getTypical = () => optional<Typical>('typical', (d) => d && d.kinds);
 export const getDrive = () => optional<Drive>('drive', (d) => d && d.minutes);
+// Measured drive minutes, while they are recent enough to trust.
+export const minutesNow = (drive: Drive | null, now: number) => (drive && now - Date.parse(drive.at) < 45 * 60000 ? drive.minutes : null);
 export const getNotices = () => optional<Notices>('notices', (d) => d && !d.error);

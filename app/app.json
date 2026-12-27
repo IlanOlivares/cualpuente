@@ -22,6 +22,60 @@
       "expo-sqlite",
       "expo-status-bar",
       ["expo-splash-screen", { "backgroundColor": "#0c1233" }],
+      "expo-background-task",
+      ["expo-widgets", {
+        "enableAndroid": true,
+        "widgets": [
+          {
+            "name": "BestBridge",
+            "displayName": "El mejor puente",
+            "description": "El puente que te conviene, con su fila y la hora de la lectura.",
+            "ios": {
+              "supportedFamilies": ["systemSmall", "accessoryCircular", "accessoryRectangular"],
+              "initialLayout": "./src/widgets/bridges.ios.tsx",
+              "configuration": {
+                "title": "cuálpuente",
+                "description": "Elige el carril y la zona de este widget.",
+                "parameters": {
+                  "lane": {
+                    "title": "¿Cómo cruzas?", "type": "enum", "default": "app",
+                    "values": [{ "name": "Igual que en la app", "value": "app" }, { "name": "Carril general", "value": "car" }, { "name": "Ready Lane", "value": "ready" }, { "name": "SENTRI", "value": "sentri" }, { "name": "A pie", "value": "walk" }]
+                  },
+                  "area": {
+                    "title": "¿De dónde sales?", "type": "enum", "default": "app",
+                    "values": [{ "name": "Igual que en la app", "value": "app" }, { "name": "Centro", "value": "centro" }, { "name": "Pronaf", "value": "pronaf" }, { "name": "Misiones", "value": "misiones" }, { "name": "Oriente", "value": "oriente" }, { "name": "Sin punto de partida", "value": "none" }]
+                  }
+                }
+              }
+            },
+            "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "initialLayout": "./src/widgets/bridges.android.tsx" }
+          },
+          {
+            "name": "TopBridges",
+            "displayName": "Los tres mejores",
+            "description": "El puente que te conviene y los dos que siguen.",
+            "ios": {
+              "supportedFamilies": ["systemMedium"],
+              "initialLayout": "./src/widgets/bridges.ios.tsx",
+              "configuration": {
+                "title": "cuálpuente",
+                "description": "Elige el carril y la zona de este widget.",
+                "parameters": {
+                  "lane": {
+                    "title": "¿Cómo cruzas?", "type": "enum", "default": "app",
+                    "values": [{ "name": "Igual que en la app", "value": "app" }, { "name": "Carril general", "value": "car" }, { "name": "Ready Lane", "value": "ready" }, { "name": "SENTRI", "value": "sentri" }, { "name": "A pie", "value": "walk" }]
+                  },
+                  "area": {
+                    "title": "¿De dónde sales?", "type": "enum", "default": "app",
+                    "values": [{ "name": "Igual que en la app", "value": "app" }, { "name": "Centro", "value": "centro" }, { "name": "Pronaf", "value": "pronaf" }, { "name": "Misiones", "value": "misiones" }, { "name": "Oriente", "value": "oriente" }, { "name": "Sin punto de partida", "value": "none" }]
+                  }
+                }
+              }
+            },
+            "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "initialLayout": "./src/widgets/bridges.android.tsx" }
+          }
+        ]
+      }],
       ["expo-location", {
         "locationWhenInUsePermission": "Tu ubicación se usa en tu teléfono para calcular el camino al puente. No se guarda ni se envía.",
         "locationAlwaysPermission": false,

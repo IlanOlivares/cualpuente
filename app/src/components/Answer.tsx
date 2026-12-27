@@ -1,5 +1,6 @@
 import { View, useWindowDimensions } from 'react-native';
-import { BRIDGES, spoken, statusFor, waitWords, type Status } from '../shared';
+import { BRIDGES, statusFor, waitWords, type Status } from '../shared';
+import { sayAnswer } from '../say';
 import { useStore } from '../data/store';
 import { BridgeName } from './BridgeName';
 import { Dot } from './Dot';
@@ -9,7 +10,6 @@ import { Tap } from './Tap';
 import { Words } from './Words';
 
 export const nameOf = (id: string, lang: 'es' | 'en') => BRIDGES.find((b) => b.id === id)!.name[lang];
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // The answer: a name, a number, and very little else.
 export function Answer({ onOpen }: { onOpen: (id: string) => void }) {
@@ -36,13 +36,10 @@ export function Answer({ onOpen }: { onOpen: (id: string) => void }) {
   const drive = origin && best.drive ? best.drive : 0;
   const fresh = freshness(best.at);
   const under = min <= 2 ? t.lane[mode] : drive ? t.plusDrive(drive) : t.inLine;
-  const said = drive ? spoken(drive, lang) : '';
-  const say = [
-    t.sayAnswer(name),
-    min <= 2 ? t.sayNoLine(said) : sentence(t.sayWait(spoken(min, lang), said)),
+  const say = sayAnswer(lang, name, min, drive, [
     moving ? `${t.trendShort(moved)}.` : '',
     fresh ? (fresh.old ? fresh.text : t.sayFresh(fresh.time)) : '',
-  ].filter(Boolean).join(' ');
+  ]);
 
   return (
     <Tap onPress={() => onOpen(best.id)} accessibilityLabel={say} style={{ alignItems: 'center' }}>

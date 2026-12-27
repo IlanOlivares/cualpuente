@@ -9,7 +9,7 @@ import { Icon } from '../../components/Icon';
 import { Arrive } from '../../components/Motion';
 import { Tap } from '../../components/Tap';
 import { Words } from '../../components/Words';
-import { useStore } from '../../data/store';
+import { LaneView, useStore } from '../../data/store';
 import { readableSky } from '../../readable-sky';
 import { BRIDGES, CAMERAS, MODES, T, chartShape, clock, dur, easesAt, hourLabel, hoursText, laneFor, statusFor, tollFor, waitWords, type Lane, type Mode, type Status } from '../../shared';
 import { COLUMN, PAD, color, hairline } from '../../theme';
@@ -40,8 +40,13 @@ function Notice({ title, children }: { title: string; children: string[] }) {
   );
 }
 
-export default function Detail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+// A widget's link names its lane; from inside the app the person's own lane applies.
+export default function Bridge() {
+  const { id, lane } = useLocalSearchParams<{ id: string; lane?: string }>();
+  return <LaneView mode={lane}><Detail id={id} /></LaneView>;
+}
+
+function Detail({ id }: { id: string }) {
   const { t, lang, data, kind, ranked, mode, origin, recent, notices, now, changeOf, usualOf, freshness } = useStore();
   const router = useRouter();
   const insets = useSafeAreaInsets();
