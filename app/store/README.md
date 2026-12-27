@@ -22,11 +22,3 @@
 
 Category: Navigation, then Travel, on the App Store. Maps & Navigation on
 Google Play. Price: free.
-
-## Known issue in the iPhone build
-
-The Release build still carries "Expo Dev Launcher uses the local network…", a
-permission text meant only for development. Expo's own clean-up step runs before
-the file it cleans is written. Nothing asks for that permission, but a reviewer
-could see the text. Fix it before the build that goes to Apple, and check
-`Info.plist` for `NSLocalNetworkUsageDescription`.

@@ -42,6 +42,7 @@
       "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "plugins": [
+      "./plugins/clean-up-after-info-plist",
       "expo-router",
       "expo-localization",
       "expo-font",
