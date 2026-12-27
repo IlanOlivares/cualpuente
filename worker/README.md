@@ -15,8 +15,9 @@ site keeps its rough drive estimate.
 ## Alerts
 
 `src/alerts.js` keeps the alerts people set in the app and sends them through
-the Expo Push Service. The database was set up on 27 December 2026; step 4 is
-still to do. Without the database alerts are off, and answer 503. To set it up:
+the Expo Push Service. The database and the token were set up on 27 December
+2026; "Enhanced security" in step 4 is still to be turned on, once a real alert
+has reached a phone. Without the database alerts are off, and answer 503. To set it up:
 
 1. In Cloudflare, Storage & databases > D1, create a database named
    `cualpuente-alerts`.
