@@ -26,7 +26,7 @@ const root = document.documentElement;
 
 const T = {
   es: {
-    title: '¿Cuál puente? Tiempos de espera Juárez–El Paso, ahorita',
+    title: 'Cuál puente: tiempos de espera Juárez–El Paso, ahorita',
     lead: 'Ahorita, cruza por',
     looking: 'Buscando el mejor puente',
     lane: { car: 'en carril general', ready: 'en Ready Lane', sentri: 'en SENTRI', walk: 'a pie' },
@@ -84,13 +84,13 @@ const T = {
     geo: 'Usar mi ubicación',
     hintGeoFail: 'No pudimos ver tu ubicación. Elige una zona.',
     share: 'Compartir',
-    shareText: (name, wait, lane) => `¿Cuál puente? Ahorita: ${name}, ${wait} ${lane}.`,
+    shareText: (name, wait, lane) => `Ahorita: ${name}, ${wait} ${lane}.`,
     copied: 'Copiado. Pégalo donde quieras.',
     install: 'Agregar a inicio',
     iosHint: 'En iPhone: toca Compartir en Safari y luego "Agregar a inicio".',
     min: 'min',
     h: 'h',
-    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. Son estimados, cambian rápido y no están garantizados. El tiempo de camino es un cálculo aproximado, no tráfico en vivo. Confirma antes de salir. ¿Cuál puente? no es parte de CBP ni de ningún gobierno.',
+    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. Son estimados, cambian rápido y no están garantizados. El tiempo de camino es un cálculo aproximado, no tráfico en vivo. Confirma antes de salir. Cuálpuente no es parte de CBP ni de ningún gobierno.',
     langLabel: 'Idioma',
   },
   en: {
@@ -152,13 +152,13 @@ const T = {
     geo: 'Use my location',
     hintGeoFail: "We couldn't see your location. Pick an area.",
     share: 'Share',
-    shareText: (name, wait, lane) => `¿Cuál puente? Right now: ${name}, ${wait} ${lane}.`,
+    shareText: (name, wait, lane) => `Right now: ${name}, ${wait} ${lane}.`,
     copied: 'Copied. Paste it anywhere.',
     install: 'Add to Home Screen',
     iosHint: 'On iPhone: tap Share in Safari, then "Add to Home Screen".',
     min: 'min',
     h: 'h',
-    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. They are estimates, change quickly and are not guaranteed. Drive time is a rough calculation, not live traffic. Check before you leave. ¿Cuál puente? is not part of CBP or any government.',
+    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. They are estimates, change quickly and are not guaranteed. Drive time is a rough calculation, not live traffic. Check before you leave. Cuálpuente is not part of CBP or any government.',
     langLabel: 'Language',
   },
 };
@@ -564,6 +564,7 @@ function paint() {
 
   // The answer
   const lead = $('lead'), wait = $('wait'), trend = $('trend'), fresh = $('fresh');
+  $('mark').style.removeProperty('--lit');
   fresh.className = 'fresh';
   fresh.textContent = '';
   wait.replaceChildren();
@@ -589,6 +590,7 @@ function paint() {
     const big = el('span', 'big');
     const dot = el('span', 'dot');
     dot.dataset.status = statusFor(best.min);
+    $('mark').style.setProperty('--lit', `var(--${statusFor(best.min)})`);
     big.append(dot, waitWords(best.min));
     const change = hourChange(best.id, best.at, best.min);
     if (change !== null && Math.abs(change) >= 5) {
@@ -715,7 +717,7 @@ $('share').addEventListener('click', async () => {
   const t = T[state.lang];
   const text = t.shareText(state.answer.name, state.answer.wait, state.answer.lane).replace(/\s+\./, '.');
   if (navigator.share) {
-    try { await navigator.share({ title: '¿Cuál puente?', text, url: SITE_URL }); } catch { /* closed the sheet */ }
+    try { await navigator.share({ title: 'cuálpuente', text, url: SITE_URL }); } catch { /* closed the sheet */ }
     return;
   }
   try {

@@ -75,3 +75,16 @@ by hand. Titles, descriptions, canonical and hreflang links, share images
 `worker/` holds a Cloudflare Worker that collects on a five-minute timer and,
 with a TomTom key, measures real drive times. Steps are in `worker/README.md`.
 Until `WORKER` is set in `assets/app.js`, the site ignores it.
+
+## Brand
+
+The logo is the mark (five lines of cars at the border, the shortest one lit)
+followed by the wordmark `cuálpuente`, one word, lowercase, in Inter Tight 600
+with `cuál` lighter. `node scripts/build-brand.mjs` writes the mark files in
+`brand/` and `favicon.svg` from one definition. The PNG logos in `brand/`, the
+app icons in `assets/icons/` and the share images `assets/og-*.jpg` are rendered
+from that same definition.
+
+In the site header the lit dot takes the colour of the current best wait
+(green, amber or red). Everywhere else it is the sunset peach `#ffc27a` on dark
+and `#e07a2f` on white.
