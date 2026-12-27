@@ -11,22 +11,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SOURCE, normalize } from '../assets/normalize.js';
-export { SOURCE, PORTS, parseUpdateTime, normalize } from '../assets/normalize.js';
-
-// One compact line per distinct reading: minutes by bridge and lane, null when not open.
-export function historyLine(latest) {
-  const b = {};
-  let at = null;
-  for (const [id, bridge] of Object.entries(latest.bridges)) {
-    b[id] = {};
-    for (const [k, l] of Object.entries(bridge.lanes)) {
-      b[id][k] = l.state === 'open' ? l.min : null;
-      if (l.at && (!at || l.at > at)) at = l.at;
-    }
-  }
-  return { at, b };
-}
+import { SOURCE, normalize, historyLine } from '../assets/normalize.js';
+export { SOURCE, PORTS, parseUpdateTime, normalize, historyLine } from '../assets/normalize.js';
 
 async function main() {
   const [outDir, fixture] = process.argv.slice(2);

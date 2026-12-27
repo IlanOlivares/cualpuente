@@ -5,14 +5,20 @@ import { SOURCE, normalize } from './normalize.js';
 // by GitHub Actions) keeps history on the repository's `data` branch, and its
 // latest.json is the fallback if CBP can't be reached from the browser.
 const DATA = 'https://raw.githubusercontent.com/IlanOlivares/cualpuente/data/';
-const LIVE_URL = `${DATA}latest.json`;
-const RECENT_URL = `${DATA}recent.json`;
+// The Cloudflare Worker's address, once it is deployed (see worker/README.md).
+// Empty means: use the files the GitHub collector writes, and estimate drives.
+const WORKER = '';
+const LIVE_URL = WORKER ? `${WORKER}/latest.json` : `${DATA}latest.json`;
+const RECENT_URL = WORKER ? `${WORKER}/recent.json` : `${DATA}recent.json`;
+const DRIVE_URL = WORKER ? `${WORKER}/drive.json` : '';
 const SAMPLE_URL = '/data/sample.json';
 const SITE_URL = 'https://cualpuente.com/';
 const TZ = 'America/Denver';
 const OLD_AFTER_MIN = 90;
 
 const params = new URLSearchParams(location.search);
+// Bridges with official live cameras on the Chihuahua bridge trust's page.
+const CAMERAS = ['pdn', 'stanton', 'zaragoza'];
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 
@@ -56,6 +62,7 @@ const T = {
     noOrigin: 'Sin punto de partida',
     privacy: 'Tu ubicación se queda en tu teléfono. No la guardamos.',
     cancel: 'Cancelar',
+    cams: 'Ver la fila en vivo, en las cámaras del Fideicomiso de Puentes',
     from: (name) => `Desde ${name}`,
     fromGeo: 'Desde mi ubicación',
     fromAny: 'Punto de partida',
@@ -123,6 +130,7 @@ const T = {
     noOrigin: 'No starting point',
     privacy: "Your location stays on your phone. We don't store it.",
     cancel: 'Cancel',
+    cams: 'See the line live on the bridge trust cameras',
     from: (name) => `From ${name}`,
     fromGeo: 'From my location',
     fromAny: 'Starting point',
@@ -214,6 +222,12 @@ async function load() {
     getJSON(RECENT_URL, { cache: 'no-store' })
       .then((recent) => { if (Array.isArray(recent)) { state.recent = recent; if (state.kind) render(); } })
       .catch(() => {});
+    // Measured drive times, when the Worker has them and they are fresh.
+    if (DRIVE_URL) {
+      getJSON(DRIVE_URL, { cache: 'no-store' })
+        .then((d) => { state.drive = d && Date.now() - new Date(d.at).getTime() < 45 * 60000 ? d.minutes : null; if (state.kind) render(); })
+        .catch(() => {});
+    }
     try {
       state.data = await fromCBP().catch(() => getJSON(LIVE_URL, { cache: 'no-store' }));
       state.kind = 'live';
@@ -531,7 +545,7 @@ function paint() {
   if (asking) { renderAsk(t); return; }
 
   const origin = currentOrigin();
-  const ranked = state.data ? rank(state.data, state.mode, origin) : [];
+  const ranked = state.data ? rank(state.data, state.mode, origin, state.drive) : [];
   const v = state.data ? verdict(ranked) : null;
   const byId = Object.fromEntries(ranked.map((r) => [r.id, r]));
   const shownId = byId[state.selected] ? state.selected : v ? v.best.id : null;
@@ -639,6 +653,9 @@ function paint() {
       row.lanesOpen !== null && row.lanesOpen !== undefined ? fact(t.factLanes, String(row.lanesOpen)) : null,
       raw.hours ? fact(t.factHours, hoursText(raw.hours)) : null,
     ].filter(Boolean));
+    const cams = $('cams');
+    cams.hidden = !CAMERAS.includes(shownId);
+    cams.textContent = t.cams;
     const notice = $('notice');
     notice.hidden = !raw.notice;
     notice.replaceChildren(el('summary', '', t.factNotice), el('p', '', raw.notice || ''));

@@ -1,0 +1,12 @@
+name = "cualpuente"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Create the namespace, then put its id here:
+#   npx wrangler kv namespace create DATA
+[[kv_namespaces]]
+binding = "DATA"
+id = "REPLACE_WITH_NAMESPACE_ID"

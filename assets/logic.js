@@ -60,11 +60,13 @@ const MIDDLE_OF_JUAREZ = { lat: 31.70, lng: -106.43 };
 
 // Every bridge with its wait for this lane, best first. Bridges without an
 // open lane keep their west-to-east order at the end.
-export function rank(data, mode, origin) {
+// `measured` is an optional table of real drive minutes, { originId: { bridgeId: min } }.
+export function rank(data, mode, origin, measured) {
   const rows = BRIDGES.map((b, order) => {
     const lane = laneFor(data && data.bridges ? data.bridges[b.id] : null, mode);
     const open = lane.state === 'open';
-    const drive = origin ? driveMinutes(origin, b) : 0;
+    const known = origin && measured && measured[origin.id] ? measured[origin.id][b.id] : null;
+    const drive = !origin ? 0 : Number.isFinite(known) ? known : driveMinutes(origin, b);
     const handicap = origin ? drive : driveMinutes(MIDDLE_OF_JUAREZ, b) * 0.5;
     return {
       id: b.id, order, state: lane.state,

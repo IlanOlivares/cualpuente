@@ -76,3 +76,17 @@ export function normalize(ports, fetched = new Date().toISOString()) {
   }
   return { fetched, source: SOURCE, bridges };
 }
+
+// One compact line per distinct reading: minutes by bridge and lane, null when not open.
+export function historyLine(latest) {
+  const b = {};
+  let at = null;
+  for (const [id, bridge] of Object.entries(latest.bridges)) {
+    b[id] = {};
+    for (const [k, l] of Object.entries(bridge.lanes)) {
+      b[id][k] = l.state === 'open' ? l.min : null;
+      if (l.at && (!at || l.at > at)) at = l.at;
+    }
+  }
+  return { at, b };
+}

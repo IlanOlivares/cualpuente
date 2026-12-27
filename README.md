@@ -69,3 +69,9 @@ template or the strings in the script, then run it; do not edit the two pages
 by hand. Titles, descriptions, canonical and hreflang links, share images
 (`assets/og-es.jpg`, `assets/og-en.jpg`) and structured data live there.
 `robots.txt` and `sitemap.xml` sit at the root.
+
+## Collector on Cloudflare (ready, not deployed)
+
+`worker/` holds a Cloudflare Worker that collects on a five-minute timer and,
+with a TomTom key, measures real drive times. Steps are in `worker/README.md`.
+Until `WORKER` is set in `assets/app.js`, the site ignores it.
