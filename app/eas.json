@@ -1,7 +1,21 @@
 {
-  "cli": { "version": ">=28.5.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">=28.5.0",
+    "appVersionSource": "remote"
+  },
   "build": {
-    "preview": { "distribution": "internal" },
-    "production": { "autoIncrement": true }
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6852912446"
+      }
+    }
   }
 }

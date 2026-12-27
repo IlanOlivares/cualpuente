@@ -24,7 +24,7 @@ most of the work: they show before anyone scrolls.
 
 | Store | Needs |
 |---|---|
-| App Store | 1320 × 2868 (iPhone 18 Pro Max, the simulator's own size). Apple scales it down. Its page also names the 6.3-inch size as required, so if App Store Connect asks, repeat on an iPhone 18 Pro: 1206 × 2622 |
+| App Store | 1320 × 2868 (iPhone 18 Pro Max, the simulator's own size). Apple scales it down. App Store Connect also requires the 6.3-inch size, 1206 × 2622: the same pictures scaled down are in `pictures/ios-6.3` |
 | Google Play, phone | 2 to 8. Make at least 4, 1080 × 1920 or larger, at 9:16, so Google can feature the app |
 | Google Play, icon | 512 × 512. `pictures/google/icon.png` |
 | Google Play, feature graphic | 1024 × 500, required. `pictures/google/banner.png` |
