@@ -18,3 +18,21 @@ id = "2f00a5bd4e0a4cd7b23e37ed953eb4ae"
 # Cloudflare's translation model, for CBP's notices. Free allowance is plenty.
 [ai]
 binding = "AI"
+
+# Alerts. Off until the database exists: see "Alerts" in README.md. Then put its
+# id here and take the # off these lines. A wrong id makes the deploy fail.
+#
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "cualpuente-alerts"
+# database_id = "PUT-THE-DATABASE-ID-HERE"
+#
+# [[ratelimits]]
+# name = "BY_TOKEN"
+# namespace_id = "58001"
+# simple = { limit = 10, period = 60 }
+#
+# [[ratelimits]]
+# name = "BY_ADDRESS"
+# namespace_id = "58002"
+# simple = { limit = 60, period = 60 }

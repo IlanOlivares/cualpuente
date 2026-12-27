@@ -7,6 +7,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AlertsProvider, OpenFromNotification } from '../data/alerts';
 import { StoreProvider } from '../data/store';
 import { color } from '../theme';
 
@@ -22,8 +23,11 @@ export default function Layout() {
   return (
     <ThemeProvider value={theme}>
       <StoreProvider>
-        <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: color.night } }} />
+        <AlertsProvider>
+          <StatusBar style="light" />
+          <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: color.night } }} />
+          <OpenFromNotification />
+        </AlertsProvider>
       </StoreProvider>
     </ThemeProvider>
   );

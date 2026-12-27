@@ -1,6 +1,6 @@
 import { SOURCE, normalize, type Reading } from '../shared';
 
-const WORKER = 'https://cualpuente.proud-base-a9ba.workers.dev';
+export const WORKER = 'https://cualpuente.proud-base-a9ba.workers.dev';
 
 export type Recent = { t?: string; at: string; b: Record<string, Record<string, number | null>> }[];
 export type Typical = { days: Record<string, number>; kinds: Record<string, Record<string, Record<string, (number | null)[]>>> };

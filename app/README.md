@@ -45,3 +45,19 @@ declared outside it. Never hand a widget `null`; iOS then refuses the update.
 - With "my location", widgets use the nearest named area. The position is never
   stored.
 - After changing `app.json` or the widgets' first layout, run `npm run ios` again.
+
+## Alerts
+
+`src/data/alerts.tsx` sets, reads and removes the person's alert; the Worker
+decides the limits and when it fires (see `worker/README.md`). The phone asks
+permission for notifications only when someone sets an alert.
+
+Setting one fails with "try again" until both sides are ready:
+
+1. The Worker's steps under "Alerts" are done.
+2. The app has an Expo project: `npx eas-cli@latest init`, signed in to Expo,
+   writes its id in `app.json`. The first build then sets up the iPhone push
+   key. Android also needs a Firebase key added on expo.dev.
+
+A real notification needs a real phone. To see one on the simulator, use
+`xcrun simctl push` with `{"aps":{"alert":{...}},"body":{"url":"/bridge/pdn?lane=ready"}}`.

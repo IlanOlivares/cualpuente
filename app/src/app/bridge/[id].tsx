@@ -1,18 +1,19 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking, View, useWindowDimensions } from 'react-native';
 import { nameOf } from '../../components/Answer';
 import { Chart } from '../../components/Chart';
 import { Dot } from '../../components/Dot';
 import { Icon } from '../../components/Icon';
 import { Arrive } from '../../components/Motion';
+import { Page } from '../../components/Page';
+import { Pill } from '../../components/Pill';
 import { Tap } from '../../components/Tap';
 import { Words } from '../../components/Words';
+import { useAlert } from '../../data/alerts';
 import { LaneView, useStore } from '../../data/store';
-import { readableSky } from '../../readable-sky';
 import { BRIDGES, CAMERAS, MODES, T, chartShape, clock, dur, easesAt, hourLabel, hoursText, laneFor, statusFor, tollFor, waitWords, type Lane, type Mode, type Status } from '../../shared';
-import { COLUMN, PAD, color, hairline } from '../../theme';
+import { color, hairline } from '../../theme';
 
 const CAMERA_PAGE = 'https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php';
 
@@ -47,13 +48,12 @@ export default function Bridge() {
 }
 
 function Detail({ id }: { id: string }) {
-  const { t, lang, data, kind, ranked, mode, origin, recent, notices, now, changeOf, usualOf, freshness } = useStore();
+  const { t, lang, data, kind, ranked, mode, origin, recent, notices, changeOf, usualOf, freshness } = useStore();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { alert } = useAlert();
   const { fontScale } = useWindowDimensions();
   if (!BRIDGES.some((b) => b.id === id)) return <Redirect href="/" />;
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const row = ranked.find((r) => r.id === id);
   const raw = data?.bridges[id];
   const norm = usualOf(id) as any;
@@ -66,12 +66,11 @@ function Detail({ id }: { id: string }) {
   const notice = raw?.notice || '';
   const spanish = lang === 'es' && notices[id]?.en === notice ? notices[id].es : '';
   const stateWord = (s: string) => t.state[s as 'closed'] || t.state.pending;
+  const mine = alert?.bridge === id && alert.mode === mode ? alert : null;
   const columns = fontScale > 1.9 ? 1 : fontScale > 1.15 ? 2 : 4;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: readableSky(new Date(now)).ground }} showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ width: '100%', maxWidth: COLUMN + PAD * 2, alignSelf: 'center', paddingHorizontal: PAD, paddingTop: insets.top + 4, paddingBottom: insets.bottom + 48 }}>
-      <Tap onPress={back} accessibilityLabel={t.back} hitSlop={8} style={{ width: 48, marginLeft: -13, alignItems: 'center' }}><Icon name="back" size={22} /></Tap>
+    <Page>
       <Arrive style={{ marginTop: 16 }}>
         <Words accessibilityRole="header" size={28} weight={600} tight={-0.04} lead={1.2}>{t.today(nameOf(id, lang))}</Words>
         {shape?.first ? <Words soft size={13} style={{ marginTop: 3 }}>{t.todaySub(t.lane[mode], clock(new Date(shape.first.at).toISOString(), lang))}</Words> : null}
@@ -91,6 +90,12 @@ function Detail({ id }: { id: string }) {
             {raw.hours ? <Fact label={t.factHours} value={hoursText(raw.hours, lang)} /> : null}
             {notice ? (spanish ? <Notice title={T.es.noticeEs}>{[spanish, `${T.es.noticeAuto} ${notice}`]}</Notice> : <Notice title={t.factNotice}>{[notice]}</Notice>) : null}
           </Arrive>
+          {row.state !== 'na' ? (
+            <View style={{ marginTop: 28 }}>
+              {mine ? <Pill text={t.alertMine(dur(mine.below, lang))} onPress={() => router.push('/alerts')} />
+                : <Pill main text={t.alertAsk} onPress={() => router.push({ pathname: '/alert/[id]', params: { id, lane: mode } })} />}
+            </View>
+          ) : null}
           {CAMERAS.includes(id) ? (
             <Tap accessibilityRole="link" onPress={() => Linking.openURL(CAMERA_PAGE).catch(() => {})} style={{ marginTop: 12 }}>
               <Words soft size={15} style={{ textDecorationLine: 'underline' }}>{t.cams}</Words>
@@ -112,6 +117,6 @@ function Detail({ id }: { id: string }) {
           {fresh ? <Words soft={!fresh.old} weight={fresh.old ? 600 : 400} size={13} style={{ marginTop: 40 }}>{fresh.text}</Words> : null}
         </>
       ) : <Words soft style={{ marginTop: 24 }}>{kind === 'failed' ? t.failLead : t.looking}</Words>}
-    </ScrollView>
+    </Page>
   );
 }

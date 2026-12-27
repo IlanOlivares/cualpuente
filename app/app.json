@@ -23,6 +23,7 @@
       "expo-status-bar",
       ["expo-splash-screen", { "backgroundColor": "#0c1233" }],
       "expo-background-task",
+      ["expo-notifications", { "color": "#0c1233", "defaultChannel": "alerts" }],
       ["expo-widgets", {
         "enableAndroid": true,
         "widgets": [

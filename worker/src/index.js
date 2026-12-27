@@ -12,10 +12,13 @@
 //   /typical.json  the usual wait by hour, from the last four weeks
 //   /notices.json  CBP's notices with a Spanish translation
 //
-// Storage is one KV namespace bound as DATA. See worker/README.md to deploy.
+// It also keeps the app's alerts and sends them: see alerts.js.
+//
+// Readings live in one KV namespace bound as DATA. See worker/README.md to deploy.
 
 import { SOURCE, normalize, historyLine } from '../../assets/normalize.js';
 import { BRIDGES, ORIGINS } from '../../assets/logic.js';
+import { alertsApi, checkAlerts, checkReceipts } from './alerts.js';
 
 const KEEP = 60;
 const TZ = 'America/Denver';
@@ -35,9 +38,10 @@ async function collect(env) {
   // Write only when the reading itself changed, to stay well inside KV's free writes.
   const line = historyLine(latest);
   const key = JSON.stringify(line);
-  if (!line.at || key === await env.DATA.get('last')) return 'no change';
-
   const recent = JSON.parse(await env.DATA.get('recent') || '[]');
+  const alerts = () => checkAlerts(env, latest, recent).catch((e) => `alerts failed: ${e.message}`);
+  if (!line.at || key === await env.DATA.get('last')) return `no change, ${await alerts()}`;
+
   recent.push({ t: latest.fetched, ...line }); // t: when we saw it; CBP's own stamp is always on the hour
   const day = latest.fetched.slice(0, 10);
   const today = JSON.parse(await env.DATA.get(`day:${day}`) || '[]');
@@ -48,7 +52,7 @@ async function collect(env) {
     env.DATA.put(`day:${day}`, JSON.stringify(today)),
     env.DATA.put('last', key),
   ]);
-  return `new reading from ${line.at}`;
+  return `new reading from ${line.at}, ${await alerts()}`;
 }
 
 // CBP writes its notices in English. Keep a Spanish version of each, written by
@@ -164,12 +168,15 @@ export default {
     const jobs = [collect(env)];
     if (minute % DRIVE_EVERY_MIN === 0) jobs.push(drive(env));
     if (minute === 10) jobs.push(typical(env)); // hourly, off the busy minute
+    jobs.push(checkReceipts(env));
     const done = await Promise.allSettled(jobs);
     done.forEach((d) => console.log(d.status === 'fulfilled' ? d.value : `failed: ${d.reason.message}`));
   },
 
   async fetch(request, env) {
-    const key = FILES[new URL(request.url).pathname];
+    const { pathname } = new URL(request.url);
+    if (pathname === '/alerts' || pathname.startsWith('/alerts/')) return alertsApi(request, env);
+    const key = FILES[pathname];
     const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' };
     if (!key) return new Response('{"error":"not found"}', { status: 404, headers });
     const body = await env.DATA.get(key);

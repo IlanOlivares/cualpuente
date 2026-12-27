@@ -11,3 +11,32 @@ live in the KV namespace `cualpuente-data`.
 For real drive times, add a secret named `TOMTOM_KEY` under Settings >
 Variables and secrets. Without it the Worker still collects wait times and the
 site keeps its rough drive estimate.
+
+## Alerts
+
+`src/alerts.js` keeps the alerts people set in the app and sends them through
+the Expo Push Service. It is off, and answers 503, until these steps are done:
+
+1. In Cloudflare, Storage & databases > D1, create a database named
+   `cualpuente-alerts`.
+2. Open its Console, paste `migrations/0001_alerts.sql` and run it.
+3. Copy the database's id into `wrangler.toml` and take the `#` off the lines
+   under "Alerts".
+4. On expo.dev, create an access token, and turn on "Enhanced security for push
+   notifications" so that only this Worker can send. Add the token here as a
+   secret named `EXPO_ACCESS_TOKEN` (Settings > Variables and secrets).
+5. Push to `main`.
+
+What it stores: the phone's push token and the alert, until it fires, is removed
+or 12 hours pass; and the token beside each notification's ticket, until the
+push service confirms delivery, a day at most. Addresses are only counted for
+the rate limit, not stored.
+
+| Address | |
+|---|---|
+| `POST /alerts` | `{ bridge, mode, below, lang }`, and `replace` with an alert's id to swap it |
+| `GET /alerts` | this phone's alerts |
+| `DELETE /alerts/{id}` | removes one |
+
+All three need `Authorization: Bearer <push token>`. The limits (one alert; 15,
+30, 45 or 60 minutes; 12 hours) are in `FREE`. Plus will change `limitsFor`.

@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { Arrive, Stage, useGo } from '../components/Motion';
 import { Others } from '../components/Others';
+import { Pill } from '../components/Pill';
 import { Sky } from '../components/Sky';
 import { Tap } from '../components/Tap';
 import { Words } from '../components/Words';
@@ -116,6 +117,7 @@ function Home({ onAsk, onMore }: { onAsk: (q: Question) => void; onMore: () => v
 function More({ bottom }: { bottom: number }) {
   const { t, lang, mode, answer, ranked } = useStore();
   const open = useOpen();
+  const router = useRouter();
   if (!answer) return null;
   const { best } = answer;
   const name = nameOf(best.id, lang);
@@ -131,8 +133,9 @@ function More({ bottom }: { bottom: number }) {
         <Others rows={ranked.filter((r) => r.id !== best.id)} onOpen={open} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Tap onPress={share} style={{ borderRadius: 24, backgroundColor: '#ffffff', paddingHorizontal: 26, paddingVertical: 10 }}><Words size={15} weight={600} style={{ color: '#16142a' }}>{t.share}</Words></Tap>
-        <Tap onPress={() => open(best.id)} style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', paddingHorizontal: 26, paddingVertical: 10 }}><Words size={15} weight={500}>{t.today(name)}</Words></Tap>
+        <Pill main text={t.share} onPress={share} />
+        <Pill text={t.today(name)} onPress={() => open(best.id)} />
+        <Pill text={t.alerts} onPress={() => router.push('/alerts')} />
       </View>
     </View>
   );

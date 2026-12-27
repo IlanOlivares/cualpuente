@@ -11,9 +11,9 @@ import { Words } from './Words';
 
 export type Question = 'mode' | 'origin';
 
-function Option({ title, sub, chosen, onPress, last }: { title: string; sub?: string; chosen?: boolean; onPress: () => void; last?: boolean }) {
+export function Option({ title, sub, chosen, onPress, last, disabled }: { title: string; sub?: string; chosen?: boolean; onPress: () => void; last?: boolean; disabled?: boolean }) {
   return (
-    <Tap onPress={onPress} accessibilityState={{ selected: chosen }} accessibilityLabel={sub ? `${title}. ${sub}` : title}
+    <Tap onPress={onPress} disabled={disabled} accessibilityState={{ selected: chosen, disabled }} accessibilityLabel={sub ? `${title}. ${sub}` : title}
       style={[{ minHeight: sub ? 74 : 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingVertical: 10, borderTopWidth: 0.7, borderTopColor: color.line }, last && hairline]}>
       <View style={{ flexShrink: 1 }}>
         <Words size={22} weight={chosen ? 700 : 500} tight={-0.03} lead={1.25}>{title}</Words>
