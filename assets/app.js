@@ -25,14 +25,20 @@ const T = {
     looking: 'Buscando el mejor puente',
     lane: { car: 'en carril general', ready: 'en Ready Lane', sentri: 'en SENTRI', walk: 'a pie' },
     line: (lane) => `de fila ${lane}`,
+    inLine: 'de fila',
+    plusDrive: (m) => `de fila, más unos ${m} de camino`,
+    seeOthers: 'Los otros puentes',
+    hintSetShort: 'Camino aproximado',
+    factTrend: 'Última hora',
+    trendShort: (d) => (d >= 5 ? `Subió ${d} min` : d <= -5 ? `Bajó ${-d} min` : 'Sin cambio'),
     noLine: 'Sin fila',
     drive: (m) => `Más unos ${m} min de camino`,
     trendUp: (d) => `Subiendo: ${d} min más que hace una hora`,
     trendDown: (d) => `Bajando: ${d} min menos que hace una hora`,
     trendFlat: 'Estable desde hace una hora',
-    fresh: (time, age) => `Lectura de CBP de las ${time}, hace ${age}`,
-    old: (time, age) => `Ojo: la última lectura de CBP es de las ${time}, hace ${age}`,
-    sample: (day, time) => `Datos de muestra del ${day} a las ${time}`,
+    fresh: (time) => `Lectura de las ${time}. Tiempos estimados, no garantizados.`,
+    old: (time, age) => `Ojo: la última lectura es de las ${time}, hace ${age}.`,
+    sample: (day, time) => `Datos de muestra del ${day}, ${time}.`,
     noneLead: 'Ahorita no hay',
     noneName: 'Sin lectura',
     noneWait: (lane) => `CBP no reporta filas abiertas ${lane}.`,
@@ -64,7 +70,7 @@ const T = {
     factWait: 'Fila',
     factLanes: 'Carriles abiertos',
     factHours: 'Horario',
-    factNotice: 'Aviso de CBP (en inglés)',
+    factNotice: 'Aviso de CBP, en inglés',
     hours24: '24 horas',
     otherLanes: 'Con otro carril',
     origins: '¿De dónde sales?',
@@ -77,8 +83,7 @@ const T = {
     iosHint: 'En iPhone: toca Compartir en Safari y luego "Agregar a inicio".',
     min: 'min',
     h: 'h',
-    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. CBP los actualiza más o menos cada hora.',
-    note: 'Los tiempos son estimados y cambian rápido; no están garantizados. El tiempo de camino es un cálculo aproximado, no tráfico en vivo. Confirma antes de salir. ¿Cuál puente? no es parte de CBP ni de ningún gobierno.',
+    source: 'Tiempos de espera de U.S. Customs and Border Protection para cruzar de Juárez a El Paso. Son estimados, cambian rápido y no están garantizados. El tiempo de camino es un cálculo aproximado, no tráfico en vivo. Confirma antes de salir. ¿Cuál puente? no es parte de CBP ni de ningún gobierno.',
     langLabel: 'Idioma',
   },
   en: {
@@ -87,14 +92,20 @@ const T = {
     looking: 'Finding the best bridge',
     lane: { car: 'in the general lanes', ready: 'in the Ready Lane', sentri: 'in SENTRI', walk: 'on foot' },
     line: (lane) => `in line ${lane}`,
+    inLine: 'in line',
+    plusDrive: (m) => `in line, plus about ${m} to get there`,
+    seeOthers: 'The other bridges',
+    hintSetShort: 'Approximate drive',
+    factTrend: 'Past hour',
+    trendShort: (d) => (d >= 5 ? `Up ${d} min` : d <= -5 ? `Down ${-d} min` : 'No change'),
     noLine: 'No line',
     drive: (m) => `Plus about ${m} min to get there`,
     trendUp: (d) => `Growing: ${d} min longer than an hour ago`,
     trendDown: (d) => `Shrinking: ${d} min shorter than an hour ago`,
     trendFlat: 'Steady for the past hour',
-    fresh: (time, age) => `CBP reading from ${time}, ${age} ago`,
-    old: (time, age) => `Heads up: CBP's last reading is from ${time}, ${age} ago`,
-    sample: (day, time) => `Sample data from ${day} at ${time}`,
+    fresh: (time) => `Reading from ${time}. Estimated times, not guaranteed.`,
+    old: (time, age) => `Heads up: the last reading is from ${time}, ${age} ago.`,
+    sample: (day, time) => `Sample data from ${day}, ${time}.`,
     noneLead: 'Right now there is',
     noneName: 'No reading',
     noneWait: (lane) => `CBP is not reporting any open lines ${lane}.`,
@@ -139,8 +150,7 @@ const T = {
     iosHint: 'On iPhone: tap Share in Safari, then "Add to Home Screen".',
     min: 'min',
     h: 'h',
-    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. CBP updates them about once an hour.',
-    note: 'Times are estimates and change quickly; they are not guaranteed. Drive time is a rough calculation, not live traffic. Check before you leave. ¿Cuál puente? is not part of CBP or any government.',
+    source: 'Wait times from U.S. Customs and Border Protection for crossing from Juárez into El Paso. They are estimates, change quickly and are not guaranteed. Drive time is a rough calculation, not live traffic. Check before you leave. ¿Cuál puente? is not part of CBP or any government.',
     langLabel: 'Language',
   },
 };
@@ -274,6 +284,17 @@ function pastWait(entry, id, mode) {
   if (!b) return null;
   if (mode === 'walk') return b.walk ?? b.walkReady ?? null;
   return b[mode] ?? null;
+}
+
+// Change over the past hour for one bridge, in minutes, or null if unknown.
+function hourChange(id, at, min) {
+  if (!at || min === null || state.kind !== 'live') return null;
+  const now = new Date(at).getTime();
+  const before = state.recent
+    .map((r) => ({ gap: (now - new Date(r.at).getTime()) / 60000, v: pastWait(r, id, state.mode) }))
+    .filter((r) => r.v !== null && r.gap >= 40 && r.gap <= 100)
+    .sort((a, b) => Math.abs(a.gap - 60) - Math.abs(b.gap - 60))[0];
+  return before ? min - before.v : null;
 }
 
 /* ---------- The sky ---------- */
@@ -416,18 +437,18 @@ function renderAsk(t) {
     $('ask-sub').textContent = '';
     body.replaceChildren(...MODES.map((m) => button('option', first ? null : state.mode === m, () => {
       state.mode = m; finishQuestion();
-    }, el('strong', '', t.mode[m]), el('small', '', t.modeSub[m]))));
+    }, (() => { const w = el('span'); w.append(el('strong', '', t.mode[m]), el('small', '', t.modeSub[m])); return w; })(), chevron('M5 3 L9 7 L5 11'))));
     $('ask-note').textContent = t.remember;
   } else {
     $('ask-step').textContent = first ? t.step(2) : '';
     $('ask-title').textContent = t.origins;
     $('ask-sub').textContent = t.originSub;
     const zones = el('div', 'zones');
-    zones.append(...ORIGINS.map((o) => button('option big', first ? null : state.origin === o.id, () => {
+    zones.append(...ORIGINS.map((o) => button('option', first ? null : state.origin === o.id, () => {
       state.origin = o.id; state.geoFailed = false; finishQuestion();
-    }, o.name[state.lang])));
+    }, (() => { const w = el('span'); w.append(el('strong', '', o.name[state.lang])); return w; })(), chevron('M5 3 L9 7 L5 11'))));
     body.replaceChildren(
-      ...('geolocation' in navigator ? [button('option big primary', null, locate, t.geo)] : []),
+      ...('geolocation' in navigator ? [button('primary-button', null, locate, t.geo)] : []),
       el('p', 'label', state.geoFailed ? t.hintGeoFail : t.zones),
       zones,
       button('link', null, () => { state.origin = null; finishQuestion(); }, first ? t.skip : t.noOrigin),
@@ -472,7 +493,6 @@ function render() {
   const lead = $('lead'), wait = $('wait'), trend = $('trend'), fresh = $('fresh');
   fresh.className = 'fresh';
   fresh.textContent = '';
-  $('estimate').textContent = '';
   wait.replaceChildren();
   trend.replaceChildren();
 
@@ -492,36 +512,34 @@ function render() {
     lead.textContent = t.lead;
     setName(bridgeById[best.id].name[state.lang]);
 
-    const pill = el('span', 'pill', waitWords(best.min));
-    pill.dataset.status = statusFor(best.min);
-    const lane = t.lane[state.mode];
-    wait.append(pill, el('span', '', best.min <= 2 ? lane : t.line(lane)));
-    if (origin && best.drive) wait.append(el('span', 'drive', t.drive(best.drive)));
-
-    // Is the line growing or shrinking? Compare with the reading about an hour before.
-    if (best.at && state.kind === 'live') {
-      const now = new Date(best.at).getTime();
-      const before = state.recent
-        .map((r) => ({ gap: (now - new Date(r.at).getTime()) / 60000, v: pastWait(r, best.id, state.mode) }))
-        .filter((r) => r.v !== null && r.gap >= 40 && r.gap <= 100)
-        .sort((a, b) => Math.abs(a.gap - 60) - Math.abs(b.gap - 60))[0];
-      if (before) {
-        const d = best.min - before.v;
-        trend.append(chevron(d >= 5 ? 'M3 10 L10 3 M5 3 H10 V8' : d <= -5 ? 'M3 4 L10 11 M5 11 H10 V6' : 'M2 7 H12'),
-          d >= 5 ? t.trendUp(d) : d <= -5 ? t.trendDown(-d) : t.trendFlat);
-      }
+    // The number, a dot for how long that is, and an arrow if it is moving.
+    const big = el('span', 'big');
+    const dot = el('span', 'dot');
+    dot.dataset.status = statusFor(best.min);
+    big.append(dot, waitWords(best.min));
+    const change = hourChange(best.id, best.at, best.min);
+    if (change !== null && Math.abs(change) >= 5) {
+      const arrow = chevron(change > 0 ? 'M3 10 L10 3 M5 3 H10 V8' : 'M3 4 L10 11 M5 11 H10 V6');
+      arrow.setAttribute('role', 'img');
+      arrow.removeAttribute('aria-hidden');
+      arrow.setAttribute('aria-label', t.trendShort(change));
+      big.append(arrow);
     }
+    wait.append(big);
+    trend.textContent = best.min <= 2 ? t.lane[state.mode]
+      : origin && best.drive ? t.plusDrive(best.drive) : t.inLine;
 
     if (state.kind === 'sample') {
       fresh.textContent = t.sample(dayText(best.at || state.data.fetched), clock(best.at || state.data.fetched));
     } else if (best.at) {
       const age = (Date.now() - new Date(best.at).getTime()) / 60000;
       const old = age > OLD_AFTER_MIN;
-      fresh.textContent = (old ? t.old : t.fresh)(clock(best.at), ageText(age));
+      fresh.textContent = old ? t.old(clock(best.at), ageText(age)) : t.fresh(clock(best.at));
       if (old) fresh.classList.add('is-old');
     }
-    $('estimate').textContent = t.estimate;
   }
+  $('see-others').replaceChildren(el('span', '', t.seeOthers), chevron('M3 5 L7 9 L11 5'));
+  $('see-others').hidden = !v || ranked.length < 2;
 
   // The other bridges, best first. Tap one to see its details below.
   const others = ranked.filter((r) => !v || r.id !== v.best.id);
@@ -533,7 +551,6 @@ function render() {
     dot.dataset.status = open ? statusFor(r.min) : 'none';
     const label = el('span');
     label.append(el('span', 'name', bridgeById[r.id].name[state.lang]));
-    if (open && origin) label.append(el('span', 'parts', t.parts(r.min, r.drive)));
     const total = el('span', 'total', open ? `${origin ? r.total : r.min} ${t.min}` : t.state[r.state] || t.state.pending);
     return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => {
       state.selected = r.id;
@@ -557,12 +574,17 @@ function render() {
       div.append(el('dt', '', label), el('dd', '', value));
       return div;
     };
+    const moved = hourChange(shownId, row.at, row.min);
     $('facts').replaceChildren(...[
       fact(t.factWait, row.min !== null ? waitWords(row.min) : t.state[row.state] || t.state.pending),
+      moved !== null ? fact(t.factTrend, t.trendShort(moved)) : null,
+      origin && row.min !== null && row.drive ? fact(t.hintSetShort, `${row.drive} ${t.min}`) : null,
       row.lanesOpen !== null && row.lanesOpen !== undefined ? fact(t.factLanes, String(row.lanesOpen)) : null,
       raw.hours ? fact(t.factHours, hoursText(raw.hours)) : null,
-      raw.notice ? fact(t.factNotice, raw.notice, true) : null,
     ].filter(Boolean));
+    const notice = $('notice');
+    notice.hidden = !raw.notice;
+    notice.replaceChildren(el('summary', '', t.factNotice), el('p', '', raw.notice || ''));
 
     $('lanes-title').textContent = t.otherLanes;
     $('lanes-list').replaceChildren(...MODES.map((m) => {
@@ -581,7 +603,6 @@ function render() {
   $('action-hint').textContent = state.message || (ios ? t.iosHint : '');
 
   $('foot-source').textContent = t.source;
-  $('foot-note').textContent = t.note;
 
   state.answer = v ? {
     name: bridgeById[v.best.id].name[state.lang],
@@ -605,6 +626,9 @@ function locate() {
   }, { maximumAge: 300000, timeout: 8000 });
 }
 
+$('see-others').addEventListener('click', () => {
+  $('others').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+});
 $('pick-mode').addEventListener('click', () => { state.ask = 'mode'; render(); scrollTo(0, 0); });
 $('pick-origin').addEventListener('click', () => { state.ask = 'origin'; state.geoFailed = false; render(); scrollTo(0, 0); });
 
