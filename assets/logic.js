@@ -31,6 +31,22 @@ export const ORIGINS = [
 
 export const MODES = ['car', 'ready', 'sentri', 'walk'];
 
+// Tolls on the Juárez side for the trip north, in pesos. Set by the Fideicomiso
+// de Puentes Fronterizos de Chihuahua; these are the rates from 30 Nov 2026.
+// The Libre and Santa Teresa charge nothing. SENTRI lanes use an annual pass.
+export const TOLLS = {
+  pdn: { car: 42, walk: 7 },
+  zaragoza: { car: 42, walk: 10 },
+  bota: { car: 0, walk: 0 },
+  'santa-teresa': { car: 0, walk: 0 },
+};
+
+export function tollFor(id, mode) {
+  const toll = TOLLS[id];
+  if (!toll || mode === 'sentri') return null;
+  return mode === 'walk' ? toll.walk : toll.car;
+}
+
 export function laneFor(bridge, mode) {
   if (!bridge) return { state: 'na' };
   const l = bridge.lanes || {};

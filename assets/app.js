@@ -1,4 +1,4 @@
-import { BRIDGES, ORIGINS, MODES, rank, verdict, laneFor, statusFor, sunElevation } from './logic.js';
+import { BRIDGES, ORIGINS, MODES, rank, verdict, laneFor, statusFor, sunElevation, tollFor } from './logic.js';
 import { SOURCE, normalize } from './normalize.js';
 
 // The page reads CBP's feed directly. The collector (scripts/collect.mjs, run
@@ -11,6 +11,8 @@ const WORKER = 'https://cualpuente.proud-base-a9ba.workers.dev';
 const LIVE_URL = WORKER ? `${WORKER}/latest.json` : `${DATA}latest.json`;
 const RECENT_URL = WORKER ? `${WORKER}/recent.json` : `${DATA}recent.json`;
 const DRIVE_URL = WORKER ? `${WORKER}/drive.json` : '';
+const TYPICAL_URL = WORKER ? `${WORKER}/typical.json` : '';
+const NOTICES_URL = WORKER ? `${WORKER}/notices.json` : '';
 const SAMPLE_URL = '/data/sample.json';
 const SITE_URL = 'https://cualpuente.com/';
 const TZ = 'America/Denver';
@@ -76,6 +78,16 @@ const T = {
     chartEmpty: 'La gráfica de hoy aparece cuando haya unas horas de lecturas.',
     factWait: 'Fila',
     factLanes: 'Carriles abiertos',
+    factToll: 'Peaje en Juárez',
+    tollFree: 'Gratis',
+    tollPesos: (n) => `${n} pesos`,
+    tollShort: (n) => (n ? `Peaje $${n}` : 'Sin peaje'),
+    factUsual: 'Lo normal a esta hora',
+    factEases: 'Suele bajar',
+    easesAt: (hour, wait) => `como a las ${hour} (${wait})`,
+    usualKey: { wk: 'Línea tenue: un día entre semana normal.', sat: 'Línea tenue: un sábado normal.', sun: 'Línea tenue: un domingo normal.' },
+    noticeEs: 'Aviso de CBP',
+    noticeAuto: 'Traducción automática. El aviso original, en inglés:',
     factHours: 'Horario',
     factNotice: 'Aviso de CBP, en inglés',
     hours24: '24 horas',
@@ -144,6 +156,14 @@ const T = {
     chartEmpty: "Today's chart appears once there are a few hours of readings.",
     factWait: 'Line',
     factLanes: 'Lanes open',
+    factToll: 'Toll in Juárez',
+    tollFree: 'Free',
+    tollPesos: (n) => `${n} pesos`,
+    tollShort: (n) => (n ? `Toll $${n}` : 'No toll'),
+    factUsual: 'Usual at this hour',
+    factEases: 'Usually eases',
+    easesAt: (hour, wait) => `around ${hour} (${wait})`,
+    usualKey: { wk: 'Faint line: a typical weekday.', sat: 'Faint line: a typical Saturday.', sun: 'Faint line: a typical Sunday.' },
     factHours: 'Hours',
     factNotice: 'CBP notice',
     hours24: '24 hours',
@@ -190,6 +210,8 @@ const state = {
   geoFailed: false,
   data: null,
   recent: [],
+  typical: null,
+  notices: {},
   kind: null, // 'live' | 'cached' | 'sample' | 'failed'
   message: '',
 };
@@ -222,6 +244,9 @@ async function load() {
     getJSON(RECENT_URL, { cache: 'no-store' })
       .then((recent) => { if (Array.isArray(recent)) { state.recent = recent; if (state.kind) render(); } })
       .catch(() => {});
+    // The usual day and translated notices: extras that can arrive whenever.
+    if (TYPICAL_URL) getJSON(TYPICAL_URL).then((d) => { if (d && d.kinds) { state.typical = d; if (state.kind) render(); } }).catch(() => {});
+    if (NOTICES_URL) getJSON(NOTICES_URL).then((d) => { if (d && !d.error) { state.notices = d; if (state.kind) render(); } }).catch(() => {});
     // Measured drive times, when the Worker has them and they are fresh.
     if (DRIVE_URL) {
       getJSON(DRIVE_URL, { cache: 'no-store' })
@@ -329,6 +354,27 @@ function seenAt(at) {
   if (state.kind !== 'live' || !at || !last || !last.t) return at;
   const gap = (new Date(last.t).getTime() - new Date(at).getTime()) / 60000;
   return gap > 0 && gap < 75 ? last.t : at;
+}
+
+const localClock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+function localTime(ms) {
+  const p = Object.fromEntries(localClock.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { kind: p.weekday === 'Sat' ? 'sat' : p.weekday === 'Sun' ? 'sun' : 'wk', h: (Number(p.hour) % 24) + Number(p.minute) / 60 };
+}
+const hourLabel = (h) => `${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}`;
+
+// The usual wait through a day like today for one bridge, hour by hour, once
+// the collector has seen at least three such days. Null until then.
+function usual(id) {
+  const ty = state.typical;
+  if (!ty || state.kind !== 'live') return null;
+  const { kind, h } = localTime(Date.now());
+  if (((ty.days || {})[kind] || 0) < 3) return null;
+  const lanes = ((ty.kinds || {})[kind] || {})[id];
+  if (!lanes) return null;
+  const list = state.mode === 'walk' ? (lanes.walk || lanes.walkReady) : lanes[state.mode];
+  if (!list || list.filter((v) => v !== null).length < 12) return null;
+  return { kind, list, hour: Math.floor(h) };
 }
 
 /* ---------- The sky ---------- */
@@ -474,30 +520,44 @@ function drawChart(id) {
     .filter((r) => dayKey(r.at) === dayKey(latestAt))
     .map((r) => ({ at: new Date(r.t || r.at).getTime(), v: pastWait(r, id, state.mode) }))
     .filter((p) => p.v !== null) : [];
+  const norm = usual(id);
 
-  if (points.length < 3) {
+  if (points.length < 3 && !norm) {
     $('detail-sub').textContent = '';
     box.replaceChildren(el('p', 'empty', t.chartEmpty));
     return;
   }
   const W = 342, H = 132, top = 14, base = 120;
-  const t0 = points[0].at, t1 = points[points.length - 1].at;
+  const t0 = points.length ? points[0].at : 0, t1 = points.length ? points[points.length - 1].at : 0;
+  // With a usual day to compare against, the chart spans the whole day, so the
+  // faint line also shows what tends to come next. Without one, it spans today's readings.
+  const x = norm ? (ms) => (localTime(ms).h / 24) * W : (ms) => ((ms - t0) / (t1 - t0 || 1)) * W;
   // The scale ends on a round figure, so the guide lines read as plain times.
-  const peak = Math.max(...points.map((p) => p.v));
+  const peak = Math.max(0, ...points.map((p) => p.v), ...(norm ? norm.list.filter((v) => v !== null) : []));
   const step = peak <= 30 ? 15 : peak <= 60 ? 30 : peak <= 180 ? 60 : 120;
   const max = Math.max(2 * step, Math.ceil(peak / step) * step);
   const y = (v) => base - (v / max) * (base - top);
-  const xy = points.map((p) => [((p.at - t0) / (t1 - t0 || 1)) * W, y(p.v)]);
+  const xy = points.map((p) => [x(p.at), y(p.v)]);
   const last = points[points.length - 1];
 
-  const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t.chartAlt(points[0].v, last.v) });
+  const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': last ? t.chartAlt(points[0].v, last.v) : t.factUsual });
   const guides = [max, max / 2];
   chart.append(
     ...guides.map((v) => svg('path', { d: `M0 ${y(v).toFixed(1)} H${W}`, stroke: 'rgba(255,255,255,0.16)', 'stroke-width': 1, 'stroke-dasharray': '2 4' })),
     svg('path', { d: `M0 ${base} H${W}`, stroke: 'rgba(255,255,255,0.28)', 'stroke-width': 1 }),
-    svg('polyline', { points: xy.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
-    svg('circle', { cx: xy[xy.length - 1][0].toFixed(1), cy: xy[xy.length - 1][1].toFixed(1), r: 5, fill: `var(--${statusFor(last.v)})`, stroke: '#ffffff', 'stroke-width': 2 }),
   );
+  if (norm) {
+    let d = '', pen = false;
+    norm.list.forEach((v, h) => {
+      if (v === null) { pen = false; return; }
+      d += `${pen ? 'L' : 'M'}${(((h + 0.5) / 24) * W).toFixed(1)} ${y(v).toFixed(1)}`;
+      pen = true;
+    });
+    chart.append(svg('path', { d, fill: 'none', stroke: 'rgba(255,255,255,0.4)', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  }
+  if (xy.length > 1) chart.append(svg('polyline', { points: xy.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  if (last) chart.append(svg('circle', { cx: xy[xy.length - 1][0].toFixed(1), cy: xy[xy.length - 1][1].toFixed(1), r: 5, fill: `var(--${statusFor(last.v)})`, stroke: '#ffffff', 'stroke-width': 2 }));
+
   // Labels sit over the drawing as text, so they stay one size on every screen.
   const plot = el('div', 'plot');
   plot.append(chart, ...[...guides, 0].map((v) => {
@@ -506,9 +566,10 @@ function drawChart(id) {
     return label;
   }));
   const axis = el('div', 'axis');
-  axis.append(el('span', '', clock(new Date(t0).toISOString())), el('span', '', clock(new Date(t1).toISOString())));
-  box.replaceChildren(plot, axis);
-  $('detail-sub').textContent = t.todaySub(t.lane[state.mode], clock(new Date(t0).toISOString()));
+  const ticks = norm ? [0, 6, 12, 18, 24].map(hourLabel) : [clock(new Date(t0).toISOString()), clock(new Date(t1).toISOString())];
+  axis.append(...ticks.map((text) => el('span', '', text)));
+  box.replaceChildren(plot, axis, ...(norm ? [el('p', 'key', t.usualKey[norm.kind])] : []));
+  $('detail-sub').textContent = points.length ? t.todaySub(t.lane[state.mode], clock(new Date(t0).toISOString())) : '';
 }
 
 function finishQuestion() {
@@ -653,6 +714,8 @@ function paint() {
     dot.dataset.status = open ? statusFor(r.min) : 'none';
     const label = el('span');
     label.append(el('span', 'name', bridgeById[r.id].name[state.lang]));
+    const toll = tollFor(r.id, state.mode);
+    if (open && toll !== null) label.append(el('span', 'sub', t.tollShort(toll)));
     const total = el('span', 'total', open ? dur(origin ? r.total : r.min) : t.state[r.state] || t.state.pending);
     return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => {
       state.selected = r.id;
@@ -679,11 +742,25 @@ function paint() {
       return div;
     };
     const moved = hourChange(shownId, row.at, row.min);
+    const toll = tollFor(shownId, state.mode);
+    // What this hour usually looks like, and the calmest hour still ahead today.
+    const norm = usual(shownId);
+    const usualNow = norm ? norm.list[norm.hour] : null;
+    let eases = null;
+    if (norm && row.min !== null) {
+      for (let h = norm.hour + 1; h < 24; h += 1) {
+        const v = norm.list[h];
+        if (v !== null && v <= row.min - 15 && (!eases || v < eases.v)) eases = { h, v };
+      }
+    }
     $('facts').replaceChildren(...[
       fact(t.factWait, row.min !== null ? waitWords(row.min) : t.state[row.state] || t.state.pending),
       moved !== null ? fact(t.factTrend, t.trendShort(moved)) : null,
+      usualNow !== null && usualNow !== undefined ? fact(t.factUsual, waitWords(usualNow)) : null,
+      eases ? fact(t.factEases, t.easesAt(hourLabel(eases.h), waitWords(eases.v))) : null,
       origin && row.min !== null && row.drive ? fact(t.hintSetShort, dur(row.drive)) : null,
       row.lanesOpen !== null && row.lanesOpen !== undefined ? fact(t.factLanes, String(row.lanesOpen)) : null,
+      toll !== null ? fact(t.factToll, toll ? t.tollPesos(toll) : t.tollFree) : null,
       raw.hours ? fact(t.factHours, hoursText(raw.hours)) : null,
     ].filter(Boolean));
     const cams = $('cams');
@@ -691,7 +768,9 @@ function paint() {
     cams.textContent = t.cams;
     const notice = $('notice');
     notice.hidden = !raw.notice;
-    notice.replaceChildren(el('summary', '', t.factNotice), el('p', '', raw.notice || ''));
+    const spanish = state.lang === 'es' && state.notices[shownId] && state.notices[shownId].en === raw.notice ? state.notices[shownId].es : '';
+    if (spanish) notice.replaceChildren(el('summary', '', t.noticeEs), el('p', '', spanish), el('p', 'fine', `${t.noticeAuto} ${raw.notice}`));
+    else notice.replaceChildren(el('summary', '', t.factNotice), el('p', '', raw.notice || ''));
 
     $('lanes-title').textContent = t.otherLanes;
     $('lanes-list').replaceChildren(...MODES.map((m) => {

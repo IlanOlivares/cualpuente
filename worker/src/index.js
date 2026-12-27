@@ -5,10 +5,12 @@
 // key is set, it also measures the real drive from each part of Juárez to each
 // bridge, with live traffic.
 //
-// It answers three addresses, all readable from the site:
+// It answers five addresses, all readable from the site:
 //   /latest.json   the newest reading
 //   /recent.json   the last 60 distinct readings
 //   /drive.json    drive minutes, { at, minutes: { originId: { bridgeId: min } } }
+//   /typical.json  the usual wait by hour, from the last four weeks
+//   /notices.json  CBP's notices with a Spanish translation
 //
 // Storage is one KV namespace bound as DATA. See worker/README.md to deploy.
 
@@ -16,6 +18,8 @@ import { SOURCE, normalize, historyLine } from '../../assets/normalize.js';
 import { BRIDGES, ORIGINS } from '../../assets/logic.js';
 
 const KEEP = 60;
+const TZ = 'America/Denver';
+const TYPICAL_DAYS = 28;
 const DRIVE_EVERY_MIN = 15; // 4 origins x 5 bridges x 96 runs = 1,920 calls a day
 
 async function collect(env) {
@@ -25,6 +29,8 @@ async function collect(env) {
   if (!res.ok) throw new Error(`CBP answered ${res.status}`);
   const latest = normalize(await res.json());
   if (!Object.keys(latest.bridges).length) throw new Error('CBP response had none of the El Paso crossings');
+
+  await translateNotices(env, latest).catch((e) => console.log(`notices failed: ${e.message}`));
 
   // Write only when the reading itself changed, to stay well inside KV's free writes.
   const line = historyLine(latest);
@@ -43,6 +49,69 @@ async function collect(env) {
     env.DATA.put('last', key),
   ]);
   return `new reading from ${line.at}`;
+}
+
+// CBP writes its notices in English. Keep a Spanish version of each, made by
+// Cloudflare's translation model, and only translate again when the text changes.
+async function translateNotices(env, latest) {
+  if (!env.AI) return;
+  const saved = JSON.parse(await env.DATA.get('notices') || '{}');
+  const next = {};
+  let changed = false;
+  for (const [id, bridge] of Object.entries(latest.bridges)) {
+    const en = bridge.notice;
+    if (!en) { if (saved[id]) changed = true; continue; }
+    if (saved[id] && saved[id].en === en) { next[id] = saved[id]; continue; }
+    const out = await env.AI.run('@cf/meta/m2m100-1.2b', { text: en, source_lang: 'english', target_lang: 'spanish' });
+    if (out && out.translated_text) { next[id] = { en, es: out.translated_text.trim() }; changed = true; }
+  }
+  if (changed) await env.DATA.put('notices', JSON.stringify(next));
+}
+
+const localParts = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' });
+function local(ms) {
+  const p = Object.fromEntries(localParts.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { kind: p.weekday === 'Sat' ? 'sat' : p.weekday === 'Sun' ? 'sun' : 'wk', hour: Number(p.hour) % 24, date: `${p.year}-${p.month}-${p.day}` };
+}
+
+const median = (list) => { const a = [...list].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); };
+
+// The usual wait for each hour of a weekday, a Saturday and a Sunday: the
+// median of what was showing at half past each hour over the last four weeks.
+function typicalFrom(entries, now = Date.now()) {
+  const list = entries.filter((e) => e && e.t && e.b).map((e) => ({ ms: new Date(e.t).getTime(), b: e.b })).sort((a, b) => a.ms - b.ms);
+  const kinds = { wk: {}, sat: {}, sun: {} };
+  const dates = { wk: new Set(), sat: new Set(), sun: new Set() };
+  if (list.length) {
+    let i = 0;
+    const first = Math.ceil((list[0].ms - 1800000) / 3600000) * 3600000 + 1800000;
+    for (let at = first; at <= Math.min(now, list[list.length - 1].ms + 3600000); at += 3600000) {
+      while (i + 1 < list.length && list[i + 1].ms <= at) i += 1;
+      if (list[i].ms > at || at - list[i].ms > 3 * 3600000) continue; // a gap in the record
+      const { kind, hour, date } = local(at);
+      dates[kind].add(date);
+      for (const [id, lanes] of Object.entries(list[i].b)) {
+        for (const [mode, min] of Object.entries(lanes)) {
+          if (min === null) continue;
+          (((kinds[kind][id] ||= {})[mode] ||= Array.from({ length: 24 }, () => []))[hour]).push(min);
+        }
+      }
+    }
+  }
+  for (const kind of Object.values(kinds)) {
+    for (const lanes of Object.values(kind)) {
+      for (const mode of Object.keys(lanes)) lanes[mode] = lanes[mode].map((v) => (v.length >= 3 ? median(v) : null));
+    }
+  }
+  return { at: new Date(now).toISOString(), days: Object.fromEntries(Object.entries(dates).map(([k, v]) => [k, v.size])), kinds };
+}
+
+async function typical(env) {
+  const keys = Array.from({ length: TYPICAL_DAYS + 1 }, (_, i) => `day:${new Date(Date.now() - i * 86400000).toISOString().slice(0, 10)}`);
+  const days = await Promise.all(keys.map((k) => env.DATA.get(k)));
+  const entries = days.flatMap((d) => (d ? JSON.parse(d) : []));
+  await env.DATA.put('typical', JSON.stringify(typicalFrom(entries)));
+  return `typical day updated from ${entries.length} readings`;
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -73,13 +142,14 @@ async function drive(env) {
   return 'drive times updated';
 }
 
-const FILES = { '/latest.json': 'latest', '/recent.json': 'recent', '/drive.json': 'drive' };
+const FILES = { '/latest.json': 'latest', '/recent.json': 'recent', '/drive.json': 'drive', '/typical.json': 'typical', '/notices.json': 'notices' };
 
 export default {
   async scheduled(event, env, ctx) {
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     const jobs = [collect(env)];
     if (minute % DRIVE_EVERY_MIN === 0) jobs.push(drive(env));
+    if (minute === 10) jobs.push(typical(env)); // hourly, off the busy minute
     const done = await Promise.allSettled(jobs);
     done.forEach((d) => console.log(d.status === 'fulfilled' ? d.value : `failed: ${d.reason.message}`));
   },
@@ -93,4 +163,4 @@ export default {
   },
 };
 
-export { collect, drive };
+export { collect, drive, typicalFrom };

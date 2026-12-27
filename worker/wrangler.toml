@@ -14,3 +14,7 @@ enabled = true
 [[kv_namespaces]]
 binding = "DATA"
 id = "2f00a5bd4e0a4cd7b23e37ed953eb4ae"
+
+# Cloudflare's translation model, for CBP's notices. Free allowance is plenty.
+[ai]
+binding = "AI"
