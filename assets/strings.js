@@ -122,7 +122,7 @@ export const T = {
     // About. The questions are the site's own; a test keeps them the same.
     about: 'Acerca de cuálpuente',
     questions: [
-      ['¿De dónde salen los tiempos?', 'De CBP, la aduana de Estados Unidos, que publica su estimado de espera en cada puente más o menos cada hora. El camino al puente es un cálculo aproximado nuestro. Son estimados, no garantías.'],
+      ['¿De dónde salen los tiempos?', 'De CBP, la aduana de Estados Unidos, que publica su estimado de espera en cada puente más o menos cada hora. El camino al puente se calcula con datos de tráfico de TomTom; si usas tu ubicación, es un cálculo aproximado nuestro. Son estimados, no garantías.'],
       ['¿Qué es el Ready Lane?', 'Un carril para quienes llevan un documento con chip RFID, como la passport card, la visa láser reciente o la tarjeta de residente nueva. Todos los adultos del carro necesitan uno.'],
       ['¿Y para cruzar de El Paso a Juárez?', 'Todavía no hay una fuente pública y confiable de esos tiempos, así que por ahora sólo mostramos el cruce hacia El Paso.'],
     ],
@@ -248,7 +248,7 @@ export const T = {
     // About. The questions are the site's own; a test keeps them the same.
     about: 'About cuálpuente',
     questions: [
-      ['Where do the times come from?', 'From CBP, U.S. Customs and Border Protection, which posts its estimated wait at each bridge about once an hour. The drive to the bridge is our own rough estimate. These are estimates, not guarantees.'],
+      ['Where do the times come from?', 'From CBP, U.S. Customs and Border Protection, which posts its estimated wait at each bridge about once an hour. The drive to the bridge uses TomTom traffic data; if you use your location, it is our own rough estimate. These are estimates, not guarantees.'],
       ['What is the Ready Lane?', 'A lane for travelers carrying an RFID-enabled document, such as a U.S. passport card, a recent border crossing card or a newer green card. Every adult in the car needs one.'],
       ['What about crossing from El Paso to Juárez?', 'There is no reliable public source for those waits yet, so for now we only cover the crossing into El Paso.'],
     ],
