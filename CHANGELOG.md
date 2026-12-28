@@ -5,6 +5,7 @@ app or server. App changes reach phones with the next build or app update.
 
 ## 2026-12-28
 
+- **Brand files:** The guideline now covers motion, the sky, screens and files. The full logo comes as SVG, and the logo animation as a video. Nothing changes on the site or app yet.
 - **Site, app:** When CBP blanks a bridge ("Update Pending"), its last numbers stay for up to 90 minutes, marked with their own time.
 - **Site, app, server:** A bridge that CBP marks closed now says "Cerrado", not "Sin lectura".
 - **Server:** `/recent.json` readings carry CBP's own time for each bridge, in a new optional field, `s`.
