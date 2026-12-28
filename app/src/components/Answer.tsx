@@ -36,7 +36,7 @@ export function Answer({ onOpen }: { onOpen: (id: string) => void }) {
   const moved = changeOf(best);
   const moving = moved !== null && Math.abs(moved) >= 5;
   const drive = origin && best.drive ? best.drive : 0;
-  const fresh = freshness(best.at);
+  const fresh = freshness(best);
   const under = min <= 2 ? t.lane[mode] : drive ? t.plusDrive(drive) : t.inLine;
   const say = sayAnswer(lang, name, min, drive, [
     moving ? `${t.trendShort(moved)}.` : '',

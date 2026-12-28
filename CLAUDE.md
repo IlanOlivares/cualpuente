@@ -94,6 +94,8 @@ Do not reopen these without being asked.
 **Product**
 - One question: which bridge from Juárez into El Paso, right now? That direction only.
 - CBP updates about once an hour. Never imply the times are fresher than that.
+- When CBP blanks a bridge, its last numbers stay for up to 90 minutes, always with
+  their own time. Alerts never fire on them.
 - No accounts, ads or tracking in the app. Location stays on the phone.
 - Spanish first, English second.
 - Someone can keep one bridge as theirs, free. We name another only when it saves

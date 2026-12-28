@@ -42,6 +42,38 @@ export function seenAt(recent, at) {
   return Math.abs(gap) < 75 ? last.t : at;
 }
 
+export const hasGaps = (data) => Object.values(data.bridges).some((b) => Object.values(b.lanes).some((l) => l.state === 'pending'));
+
+// CBP sometimes blanks a whole bridge to "Update Pending" for an hour or more.
+// Its last reading then stands in until it is too old, marked `held`, and `at`
+// becomes when that bridge's numbers were first seen: shown as is, never
+// through seenAt(). A lane that was closed in that reading stays without one.
+export function hold(data, recent, now = Date.now()) {
+  if (!data || !recent.length || !hasGaps(data)) return data;
+  const bridges = { ...data.bridges };
+  for (const [id, bridge] of Object.entries(data.bridges)) {
+    if (!Object.values(bridge.lanes).some((l) => l.state === 'pending')) continue;
+    const of = (r) => (r.b && r.b[id]) || {};
+    let i = recent.length - 1;
+    while (i >= 0 && !Object.values(of(recent[i])).some((v) => v !== null)) i -= 1;
+    if (i < 0) continue;
+    // Entries are saved when any bridge changes, so go back to this one's own.
+    const stamp = (r) => (r.s && r.s[id]) || r.at;
+    const same = (r) => stamp(r) === stamp(recent[i]) && Object.keys(of(recent[i])).every((k) => of(r)[k] === of(recent[i])[k]);
+    while (i > 0 && same(recent[i - 1])) i -= 1;
+    const at = seenAt([recent[i]], stamp(recent[i]));
+    if (now - new Date(at).getTime() >= OLD_AFTER_MIN * 60000) continue;
+    bridges[id] = {
+      ...bridge,
+      lanes: Object.fromEntries(Object.entries(bridge.lanes).map(([k, l]) => {
+        const min = of(recent[i])[k] ?? null;
+        return [k, l.state === 'pending' && min !== null ? { state: 'open', min, open: null, at, held: true } : l];
+      })),
+    };
+  }
+  return { ...data, bridges };
+}
+
 const localClock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
 export function localTime(ms) {
   const p = Object.fromEntries(localClock.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));

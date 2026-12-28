@@ -5,6 +5,9 @@ app or server. App changes reach phones with the next build or app update.
 
 ## 2026-12-28
 
+- **Site, app:** When CBP blanks a bridge ("Update Pending"), its last numbers stay for up to 90 minutes, marked with their own time.
+- **Site, app, server:** A bridge that CBP marks closed now says "Cerrado", not "Sin lectura".
+- **Server:** `/recent.json` readings carry CBP's own time for each bridge, in a new optional field, `s`.
 - **Site, app:** You can keep one bridge as yours. It opens first, on the widgets too, with one line when another saves 30 minutes or more, or when yours has no open lane.
 - **Site, app, server:** "See the line live" now opens that bridge's own live video, and Puente Libre has one too.
 

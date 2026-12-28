@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { Voice } from '../components/Words';
 import { nearestArea } from '../widgets/answers';
 import { showOnWidgets } from '../widgets/show';
-import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hourChange, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
+import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hasGaps, hold, hourChange, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
 import { getDrive, getNotices, getReading, getRecent, getTypical, minutesNow, type Drive, type Notices, type Recent, type Typical } from './api';
 import { locate, mayLocate, type Place } from './location';
 import { firstPrefs, langOf, type Prefs } from './prefs';
@@ -17,7 +17,7 @@ const PATIENCE_MS = 3000; // how long to look for a new reading before showing t
 
 function useStoreValue() {
   const [prefs, setPrefs] = useState(firstPrefs);
-  const [data, setData] = useState<Reading | null>(null);
+  const [reading, setData] = useState<Reading | null>(null);
   const [kind, setKind] = useState<Kind>(null);
   const [recent, setRecent] = useState<Recent>([]);
   const [typical, setTypical] = useState<Typical | null>(null);
@@ -39,7 +39,7 @@ function useStoreValue() {
   const refresh = useCallback(async () => {
     lastLoad.current = Date.now();
     // Extras arrive whenever they do; none of them holds up the answer.
-    getRecent().then((d) => d && setRecent(d));
+    const history = getRecent().then((d) => { if (d) setRecent(d); });
     getTypical().then((d) => d && setTypical(d));
     getDrive().then((d) => d && setDrive(d));
     getNotices().then((d) => d && setNotices(d));
@@ -54,6 +54,8 @@ function useStoreValue() {
     const patience = setTimeout(showSaved, PATIENCE_MS);
     try {
       const latest = await getReading();
+      // CBP left gaps that the history may fill: give it a moment.
+      if (hasGaps(latest)) await Promise.race([history, new Promise((r) => setTimeout(r, 2500))]);
       showing.current = true;
       setData(latest); setKind('live'); write('last', latest);
     } catch {
@@ -90,6 +92,7 @@ function useStoreValue() {
     return () => clearInterval(again);
   }, [kind, refresh]);
 
+  const data = useMemo(() => (kind === 'live' ? hold(reading, recent as any, now) as Reading | null : reading), [reading, recent, kind, now]);
   const lang = langOf(prefs);
   const mine = prefs.origin === 'geo' ? geo : null;
   const named = mine ? null : ORIGINS.find((o) => o.id === (prefs.origin === 'geo' ? prefs.near : prefs.origin)) || null;
@@ -98,10 +101,10 @@ function useStoreValue() {
 
   // The widgets show what the app knows, as soon as it knows it.
   useEffect(() => {
-    if (!data || kind !== 'live') return;
-    const soon = setTimeout(() => showOnWidgets({ reading: data, recent, drive }, prefs), 400);
+    if (!reading || kind !== 'live') return;
+    const soon = setTimeout(() => showOnWidgets({ reading, recent, drive }, prefs), 400);
     return () => clearTimeout(soon);
-  }, [data, kind, recent, drive, prefs]);
+  }, [reading, kind, recent, drive, prefs]);
 
   // Everything the screens read, for one lane: normally the person's own.
   const viewAs = useCallback((mode: Mode) => {
@@ -114,14 +117,14 @@ function useStoreValue() {
       answer: (data ? verdict(ranked, prefs.bridge) : null) as Verdict,
       originName: mine ? t.fromGeo : named ? t.from(named.name[lang]) : t.fromAny,
       // The trend, the sighting time and the usual day only make sense beside a live reading.
-      changeOf: (row: Row): number | null => (live ? hourChange(recent as any, row.id, mode, row.at, row.min) : null),
+      changeOf: (row: Row): number | null => (live && !row.held ? hourChange(recent as any, row.id, mode, row.at, row.min) : null),
       usualOf: (id: string) => (live ? usual(typical as any, id, mode, now) : null),
       // When the reading is from, and whether to warn about it. A saved reading always shows its age.
-      freshness: (at: string | null) => {
+      freshness: ({ at, held }: Row) => {
         if (!at) return null;
-        const seen: string = live ? seenAt(recent as any, at) : at;
+        const seen: string = live && !held ? seenAt(recent as any, at) : at;
         const age = (now - Date.parse(seen)) / 60000;
-        const old = !live || age > OLD_AFTER_MIN;
+        const old = !live || held || age > OLD_AFTER_MIN;
         return { old, text: old ? t.old(clock(seen, lang), ageText(age, lang)) : t.fresh(clock(seen, lang)), time: clock(seen, lang) };
       },
     };

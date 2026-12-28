@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { dur, statusFor, tollFor, type Row, type Status } from '../shared';
+import { clock, dur, statusFor, tollFor, type Row, type Status } from '../shared';
 import { useStore } from '../data/store';
 import { color, hairline } from '../theme';
 import { nameOf } from './Answer';
@@ -17,7 +17,7 @@ export function Others({ rows, onOpen }: { rows: Row[]; onOpen: (id: string) => 
         const open = r.min !== null;
         const toll = open ? tollFor(r.id, mode) : null;
         const total = open ? dur(origin ? r.total! : r.min!, lang) : t.state[r.state as 'closed'] || t.state.pending;
-        const note = toll !== null ? t.tollShort(toll) : '';
+        const note = r.held ? t.widgetOld(clock(r.at!, lang)) : toll !== null ? t.tollShort(toll) : '';
         return (
           <Tap key={r.id} onPress={() => onOpen(r.id)} accessibilityLabel={[nameOf(r.id, lang), total, note].filter(Boolean).join('. ')}
             style={[hairline, { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }]}>

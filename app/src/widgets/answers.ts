@@ -5,7 +5,7 @@ import type { Drive, Recent } from '../data/api';
 import { readableSky } from '../readable-sky';
 import { besideMine, sayAnswer, sayRead } from '../say';
 import {
-  BRIDGES, MODES, OLD_AFTER_MIN, ORIGINS, T, clock, dayShort, driveMinutes, dur, rank, seenAt, statusFor, verdict, waitWords,
+  BRIDGES, MODES, OLD_AFTER_MIN, ORIGINS, T, clock, dayShort, driveMinutes, dur, hold, rank, seenAt, statusFor, verdict, waitWords,
   type Lang, type Mode, type Reading, type Row, type Status, type Verdict,
 } from '../shared';
 import { statusColor } from '../theme';
@@ -43,7 +43,7 @@ const short = (time: string, lang: Lang) => (time.includes(` ${T[lang].h} `) ? t
 function cellAt(known: Known, mode: Mode, area: string, lang: Lang, now: number, bridge?: string): Cell {
   const t = T[lang];
   const origin = ORIGINS.find((o) => o.id === area) || null;
-  const ranked = rank(known.reading, mode, origin as any, known.minutes as any) as Row[];
+  const ranked = rank(hold(known.reading, known.recent as any, now), mode, origin as any, known.minutes as any) as Row[];
   const answer = verdict(ranked, bridge) as Verdict;
   const place = origin ? t.from(origin.name[lang]) : '';
   if (!answer) {
@@ -56,8 +56,8 @@ function cellAt(known: Known, mode: Mode, area: string, lang: Lang, now: number,
   }
   const { best } = answer;
   const min = best.min!, drive = origin ? best.drive : 0, name = nameOf(best.id, lang);
-  const seen: string = seenAt(known.recent as any, best.at) || known.reading.fetched;
-  const age = (now - Date.parse(seen)) / MIN, old = age > OLD_AFTER_MIN;
+  const seen: string = (best.held ? best.at : seenAt(known.recent as any, best.at)) || known.reading.fetched;
+  const age = (now - Date.parse(seen)) / MIN, old = best.held || age > OLD_AFTER_MIN;
   const when = age > 12 * 60 ? dayShort(seen, lang) : clock(seen, lang); // by then the hour alone could be any day's
   const wait: string = waitWords(min, lang);
   return {
@@ -65,7 +65,8 @@ function cellAt(known: Known, mode: Mode, area: string, lang: Lang, now: number,
     under: min <= 2 ? t.lane[mode] : drive ? t.plusDrive(drive) : t.inLine,
     dot: dotFor(min), old, read: old ? t.widgetOld(when) : t.widgetFresh(when), at: when,
     say: sayAnswer(lang, name, min, drive, [besideMine(answer, lang)?.text, sayRead(lang, seen, age, old)].map((s) => (s && !s.endsWith('.') ? `${s}.` : s || '')), answer.isMine), url: link(best.id, mode),
-    rows: ranked.filter((r) => r.min !== null && r.id !== best.id).slice(0, 2).map((r) => {
+    // One reading time covers the widget, so a held wait never sits beside a current one.
+    rows: ranked.filter((r) => r.min !== null && r.id !== best.id && (!r.held || best.held)).slice(0, 2).map((r) => {
       const time: string = dur(origin ? r.total! : r.min!, lang), called = nameOf(r.id, lang);
       return { id: r.id, name: called, time: short(time, lang), say: `${called}. ${time}`, dot: dotFor(r.min), url: link(r.id, mode) };
     }),
@@ -85,7 +86,7 @@ export function timeline(known: Known, choice: Choice, now: number) {
   const moments = new Set([now]);
   for (let h = 2; h <= 24; h += 2) moments.add(now + h * HOUR);
   const stamps = new Set<string>([known.reading.fetched]);
-  for (const b of Object.values(known.reading.bridges)) for (const l of Object.values(b.lanes)) if (l.at) stamps.add(seenAt(known.recent as any, l.at));
+  for (const b of Object.values((hold(known.reading, known.recent as any, now) as Reading).bridges)) for (const l of Object.values(b.lanes)) if (l.at) stamps.add(l.held ? l.at : seenAt(known.recent as any, l.at));
   for (const at of stamps) {
     for (const wait of [OLD_AFTER_MIN, 12 * 60]) { const turns = Date.parse(at) + wait * MIN + 1000; if (turns > now) moments.add(turns); }
   }

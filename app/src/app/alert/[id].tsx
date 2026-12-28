@@ -11,7 +11,7 @@ import { THRESHOLDS, useAlert } from '../../data/alerts';
 import { permission, type Permission } from '../../data/push';
 import { done } from '../../haptics';
 import { LaneView, useStore } from '../../data/store';
-import { BRIDGES, dur, waitWords } from '../../shared';
+import { BRIDGES, clock, dur, waitWords } from '../../shared';
 
 export default function SetAlert() {
   const { id, lane } = useLocalSearchParams<{ id: string; lane?: string }>();
@@ -63,7 +63,7 @@ function Choose({ id }: { id: string }) {
       <Arrive style={{ marginTop: 16 }}>
         <Words soft size={15}>{`${nameOf(id, lang)}, ${t.mode[mode]}`}</Words>
         <Words accessibilityRole="header" size={34} weight={600} tight={-0.045} lead={1.1} style={{ marginTop: 6 }}>{t.alertTitle}</Words>
-        {row && row.min !== null ? <Words soft size={15} style={{ marginTop: 10 }}>{t.alertNow(waitWords(row.min, lang))}</Words> : null}
+        {row && row.min !== null ? <Words soft size={15} style={{ marginTop: 10 }}>{t.alertNow(`${waitWords(row.min, lang)}${row.held ? ` (${clock(row.at!, lang)})` : ''}`)}</Words> : null}
       </Arrive>
       <View style={{ marginTop: 28 }}>
         {THRESHOLDS.map((below, i) => (

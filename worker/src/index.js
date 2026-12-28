@@ -17,7 +17,7 @@
 //
 // Readings live in one KV namespace bound as DATA. See worker/README.md to deploy.
 
-import { SOURCE, normalize, historyLine } from '../../assets/normalize.js';
+import { SOURCE, normalize, historyLine, stamps } from '../../assets/normalize.js';
 import { BRIDGES, ORIGINS } from '../../assets/logic.js';
 import { alertsApi, checkAlerts, checkReceipts } from './alerts.js';
 import { camera } from './cameras.js';
@@ -44,7 +44,8 @@ async function collect(env) {
   const alerts = () => checkAlerts(env, latest, recent).catch((e) => `alerts failed: ${e.message}`);
   if (!line.at || key === await env.DATA.get('last')) return `no change, ${await alerts()}`;
 
-  recent.push({ t: latest.fetched, ...line }); // t: when we saw it; CBP's own stamp is always on the hour
+  // t: when we saw it; CBP's own stamp is always on the hour. s: its stamp for each bridge.
+  recent.push({ t: latest.fetched, ...line, s: stamps(latest) });
   const day = latest.fetched.slice(0, 10);
   const today = JSON.parse(await env.DATA.get(`day:${day}`) || '[]');
   today.push({ t: latest.fetched, ...line });

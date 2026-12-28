@@ -40,11 +40,12 @@ export function parseUpdateTime(updateTime, date, fetched) {
   return new Date(t).toISOString();
 }
 
-function lane(raw, date, fetched) {
+function lane(raw, date, fetched, shut) {
   if (!raw) return { state: 'na' };
   const status = String(raw.operational_status || '').toLowerCase();
   if (status.includes('closed')) return { state: 'closed' };
-  if (status.includes('pending')) return { state: 'pending' };
+  // After hours CBP marks the bridge closed but its lanes only "Update Pending".
+  if (status.includes('pending')) return { state: shut ? 'closed' : 'pending' };
   if (raw.delay_minutes === '' || raw.delay_minutes == null || Number.isNaN(Number(raw.delay_minutes))) {
     return { state: 'na' };
   }
@@ -63,22 +64,28 @@ export function normalize(ports, fetched = new Date().toISOString()) {
     if (!id) continue;
     const car = p.passenger_vehicle_lanes || {};
     const ped = p.pedestrian_lanes || {};
+    const shut = /closed/i.test(p.port_status || '');
     bridges[id] = {
       port: p.port_number,
       status: p.port_status || '',
       hours: p.hours || '',
       notice: String(p.construction_notice || '').replace(/\s+/g, ' ').trim(),
       lanes: {
-        car: lane(car.standard_lanes, p.date, fetched),
-        ready: lane(car.ready_lanes, p.date, fetched),
-        sentri: lane(car.NEXUS_SENTRI_lanes, p.date, fetched),
-        walk: lane(ped.standard_lanes, p.date, fetched),
-        walkReady: lane(ped.ready_lanes, p.date, fetched),
+        car: lane(car.standard_lanes, p.date, fetched, shut),
+        ready: lane(car.ready_lanes, p.date, fetched, shut),
+        sentri: lane(car.NEXUS_SENTRI_lanes, p.date, fetched, shut),
+        walk: lane(ped.standard_lanes, p.date, fetched, shut),
+        walkReady: lane(ped.ready_lanes, p.date, fetched, shut),
       },
     };
   }
   return { fetched, source: SOURCE, bridges };
 }
+
+// CBP's newest stamp on each bridge: { id: iso }.
+export const stamps = (latest) => Object.fromEntries(Object.entries(latest.bridges)
+  .map(([id, b]) => [id, Object.values(b.lanes).map((l) => l.at).filter(Boolean).sort().pop()])
+  .filter(([, at]) => at));
 
 // One compact line per distinct reading: minutes by bridge and lane, null when not open.
 export function historyLine(latest) {

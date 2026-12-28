@@ -15,7 +15,7 @@ import { Tap } from '../components/Tap';
 import { Words } from '../components/Words';
 import { useStore } from '../data/store';
 import { readableSky, type Sky as SkyColours } from '../readable-sky';
-import { dur, statusFor, type Status } from '../shared';
+import { clock, dur, statusFor, type Status } from '../shared';
 import { COLUMN, PAD, statusColor } from '../theme';
 
 const SITE = 'https://cualpuente.com/';
@@ -129,7 +129,7 @@ function More({ bottom }: { bottom: number }) {
   const share = () => {
     if (!best) return;
     const none = best.min! <= 2;
-    const text = t.shareText(name, none ? t.noLine.toLowerCase() : `${dur(best.min!, lang)} ${t.line(t.lane[mode])}`, none ? t.lane[mode] : '').replace(/\s+\./, '.');
+    const text = t.shareText(name, none ? t.noLine.toLowerCase() : `${dur(best.min!, lang)} ${t.line(t.lane[mode])}`, [none ? t.lane[mode] : '', best.held ? `(${clock(best.at!, lang)})` : ''].filter(Boolean).join(' ')).replace(/\s+\./, '.');
     Share.share({ message: `${text} ${SITE}` }).catch(() => {});
   };
   return (

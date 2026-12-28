@@ -5,7 +5,7 @@ import * as derive from './derive.js';
 import { skyAt } from './sky.js';
 
 const { T, hourLabel } = words;
-const { CAMERAS, OLD_AFTER_MIN, chartShape, easesAt } = derive;
+const { CAMERAS, OLD_AFTER_MIN, chartShape, easesAt, hasGaps, hold } = derive;
 
 // The page reads CBP's feed directly. The collector (scripts/collect.mjs, run
 // by GitHub Actions) keeps history on the repository's `data` branch, and its
@@ -85,8 +85,8 @@ async function fromCBP() {
 
 async function load() {
   if (!params.has('demo')) {
-    // History is a nice-to-have: never let it hold up the answer.
-    getJSON(RECENT_URL, { cache: 'no-store' })
+    // History is a nice-to-have, unless CBP left gaps that it can fill.
+    const history = getJSON(RECENT_URL, { cache: 'no-store' })
       .then((recent) => { if (Array.isArray(recent)) { state.recent = recent; if (state.kind) render(); } })
       .catch(() => {});
     // The usual day and translated notices: extras that can arrive whenever.
@@ -99,7 +99,9 @@ async function load() {
         .catch(() => {});
     }
     try {
-      state.data = await fromCBP().catch(() => getJSON(LIVE_URL, { cache: 'no-store' }));
+      const latest = await fromCBP().catch(() => getJSON(LIVE_URL, { cache: 'no-store' }));
+      if (hasGaps(latest)) await Promise.race([history, new Promise((done) => setTimeout(done, 2500))]);
+      state.data = latest;
       state.kind = 'live';
       try { localStorage.setItem('cp:last', JSON.stringify(state.data)); } catch { /* fine */ }
       return render();
@@ -151,8 +153,8 @@ function svg(tag, attrs) {
 }
 
 // The trend, the sighting time and the usual day only make sense beside a live reading.
-const hourChange = (id, at, min) => (state.kind === 'live' ? derive.hourChange(state.recent, id, state.mode, at, min) : null);
-const seenAt = (at) => (state.kind === 'live' ? derive.seenAt(state.recent, at) : at);
+const hourChange = (row) => (state.kind === 'live' && !row.held ? derive.hourChange(state.recent, row.id, state.mode, row.at, row.min) : null);
+const seenAt = (row) => (state.kind === 'live' && !row.held ? derive.seenAt(state.recent, row.at) : row.at);
 const usual = (id) => (state.kind === 'live' ? derive.usual(state.typical, id, state.mode) : null);
 
 /* ---------- The sky ---------- */
@@ -366,7 +368,8 @@ function paint() {
   if (asking) { renderAsk(t); return; }
 
   const origin = currentOrigin();
-  const ranked = state.data ? rank(state.data, state.mode, origin, state.drive) : [];
+  const data = state.kind === 'live' ? hold(state.data, state.recent) : state.data;
+  const ranked = data ? rank(data, state.mode, origin, state.drive) : [];
   const v = state.data ? verdict(ranked, state.bridge) : null;
   const byId = Object.fromEntries(ranked.map((r) => [r.id, r]));
   const shownId = byId[state.selected] ? state.selected : v ? v.best.id : null;
@@ -409,7 +412,7 @@ function paint() {
     dot.dataset.status = statusFor(best.min);
     $('mark').style.setProperty('--lit', `var(--${statusFor(best.min)})`);
     big.append(dot, waitWords(best.min));
-    const change = hourChange(best.id, best.at, best.min);
+    const change = hourChange(best);
     if (change !== null && Math.abs(change) >= 5) {
       const arrow = chevron(change > 0 ? 'M3 10 L10 3 M5 3 H10 V8' : 'M3 4 L10 11 M5 11 H10 V6');
       arrow.setAttribute('role', 'img');
@@ -424,9 +427,9 @@ function paint() {
     if (state.kind === 'sample') {
       fresh.textContent = t.sample(dayText(best.at || state.data.fetched), clock(best.at || state.data.fetched));
     } else if (best.at) {
-      const seen = seenAt(best.at);
+      const seen = seenAt(best);
       const age = (Date.now() - new Date(seen).getTime()) / 60000;
-      const old = age > OLD_AFTER_MIN;
+      const old = best.held || age > OLD_AFTER_MIN;
       fresh.textContent = old ? t.old(clock(seen), ageText(age)) : t.fresh(clock(seen));
       if (old) fresh.classList.add('is-old');
     }
@@ -453,7 +456,8 @@ function paint() {
     const label = el('span');
     label.append(el('span', 'name', bridgeById[r.id].name[state.lang]));
     const toll = tollFor(r.id, state.mode);
-    if (open && toll !== null) label.append(el('span', 'sub', t.tollShort(toll)));
+    if (r.held) label.append(el('span', 'sub', t.widgetOld(clock(r.at))));
+    else if (open && toll !== null) label.append(el('span', 'sub', t.tollShort(toll)));
     const total = el('span', 'total', open ? dur(origin ? r.total : r.min) : t.state[r.state] || t.state.pending);
     return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => showDetail(r.id), dot, label, total, chevron('M5 3 L9 7 L5 11'));
   }));
@@ -463,7 +467,7 @@ function paint() {
   detail.hidden = lanes.hidden = !shownId;
   if (shownId) {
     const bridge = bridgeById[shownId];
-    const raw = state.data.bridges[shownId] || {};
+    const raw = data.bridges[shownId] || {};
     const row = byId[shownId];
     $('detail-title').textContent = t.today(bridge.name[state.lang]);
     drawChart(shownId);
@@ -473,7 +477,7 @@ function paint() {
       div.append(el('dt', '', label), el('dd', '', value));
       return div;
     };
-    const moved = hourChange(shownId, row.at, row.min);
+    const moved = hourChange(row);
     const toll = tollFor(shownId, state.mode);
     // What this hour usually looks like, and the calmest hour still ahead today.
     const norm = usual(shownId);
@@ -481,6 +485,7 @@ function paint() {
     const eases = easesAt(norm, row.min);
     $('facts').replaceChildren(...[
       fact(t.factWait, row.min !== null ? waitWords(row.min) : t.state[row.state] || t.state.pending),
+      row.held ? fact(t.factHeld, clock(row.at)) : null,
       moved !== null ? fact(t.factTrend, t.trendShort(moved)) : null,
       usualNow !== null && usualNow !== undefined ? fact(t.factUsual, waitWords(usualNow)) : null,
       eases ? fact(t.factEases, t.easesAt(hourLabel(eases.h), waitWords(eases.v))) : null,
@@ -528,7 +533,7 @@ function paint() {
   state.answer = v ? {
     name: bridgeById[v.best.id].name[state.lang],
     wait: v.best.min <= 2 ? t.noLine.toLowerCase() : `${dur(v.best.min)} ${t.line(t.lane[state.mode])}`,
-    lane: v.best.min <= 2 ? t.lane[state.mode] : '',
+    lane: [v.best.min <= 2 ? t.lane[state.mode] : '', v.best.held ? `(${clock(v.best.at)})` : ''].filter(Boolean).join(' '),
   } : null;
 }
 

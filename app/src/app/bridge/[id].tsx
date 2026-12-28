@@ -50,7 +50,7 @@ function Detail({ id }: { id: string }) {
   const usualNow = norm ? norm.list[norm.hour] : null;
   const eases = row ? (easesAt(norm, row.min as any) as { h: number; v: number } | null) : null;
   const toll = tollFor(id, mode);
-  const fresh = row ? freshness(row.at) : null;
+  const fresh = row ? freshness(row) : null;
   const notice = raw?.notice || '';
   const spanish = lang === 'es' && notices[id]?.en === notice ? notices[id].es : '';
   const stateWord = (s: string) => t.state[s as 'closed'] || t.state.pending;
@@ -69,6 +69,7 @@ function Detail({ id }: { id: string }) {
           <Arrive order={1}><Chart id={id} /></Arrive>
           <Arrive order={2} style={{ marginTop: 26, borderTopWidth: 0.7, borderTopColor: color.line }}>
             <Fact label={t.factWait} value={row.min !== null ? waitWords(row.min, lang) : stateWord(row.state)} status={row.min !== null ? (statusFor(row.min) as Status) : undefined} />
+            {row.held ? <Fact label={t.factHeld} value={clock(row.at!, lang)} /> : null}
             {moved !== null ? <Fact label={t.factTrend} value={t.trendShort(moved)} /> : null}
             {usualNow !== null && usualNow !== undefined ? <Fact label={t.factUsual} value={waitWords(usualNow, lang)} /> : null}
             {eases ? <Fact label={t.factEases} value={t.easesAt(hourLabel(eases.h), waitWords(eases.v, lang))} /> : null}

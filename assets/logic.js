@@ -89,6 +89,7 @@ export function rank(data, mode, origin, measured) {
       min: open ? lane.min : null,
       lanesOpen: open ? lane.open : null,
       at: open ? lane.at : null,
+      held: open && Boolean(lane.held), // the last reading, kept while CBP shows none: see hold()
       drive,
       total: open ? lane.min + drive : null,
       score: open ? lane.min + handicap : null,
