@@ -199,6 +199,12 @@ test('the collector fires alerts with a new reading and with an unchanged one, a
     expect(await collect(env)).toMatch(/^new reading from .*, 1 of 1 alerts sent$/);
     expect((await post()).status).toBe(201);
     expect(await collect(env)).toBe('no change, 1 of 1 alerts sent');
+    // Past KV's daily allowance its writes are refused; alerts still go out.
+    const { put } = env.DATA; kv = {};
+    expect((await post()).status).toBe(201);
+    env.DATA.put = async () => { throw new Error('limit'); };
+    expect(await collect(env)).toMatch(/1 of 1 alerts sent, not saved: limit$/);
+    env.DATA.put = put;
     const { DATA } = env; env = { DATA }; kv = {};
     expect((await post()).status).toBe(503);
     expect(await collect(env)).toMatch(/^new reading from .*, alerts are off$/);

@@ -263,16 +263,17 @@ export const T = {
 
 const locale = (lang) => (lang === 'es' ? 'es-MX' : 'en-US');
 
-export const clock = (iso, lang) => new Intl.DateTimeFormat(locale(lang),
-  { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }).format(new Date(iso))
+// Making a formatter is slow and using one is fast, so each is made once.
+const formats = {};
+const format = (lang, options) => (formats[lang + JSON.stringify(options)] ||= new Intl.DateTimeFormat(locale(lang), { ...options, timeZone: TZ }));
+
+export const clock = (iso, lang) => format(lang, { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso))
   .replace(/\s?([ap])\.\s?m\./i, ' $1m').toLowerCase();
 
-export const dayText = (iso, lang) => new Intl.DateTimeFormat(locale(lang),
-  { day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso));
+export const dayText = (iso, lang) => format(lang, { day: 'numeric', month: 'long' }).format(new Date(iso));
 
 // The day in few letters: 26 dic, Dec 26.
-export const dayShort = (iso, lang) => new Intl.DateTimeFormat(locale(lang),
-  { day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso)).replace(/ de |\./g, (x) => (x === '.' ? '' : ' '));
+export const dayShort = (iso, lang) => format(lang, { day: 'numeric', month: 'short' }).format(new Date(iso)).replace(/ de |\./g, (x) => (x === '.' ? '' : ' '));
 
 // Minutes as people say them: 45 min, 1 h, 2 h 4 min.
 export function dur(minutes, lang) {

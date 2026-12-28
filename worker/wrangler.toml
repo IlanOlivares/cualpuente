@@ -1,11 +1,13 @@
 name = "cualpuente"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
-
-[triggers]
-crons = ["*/5 * * * *"]
-
 workers_dev = true
+
+# Three timers, told apart in src/index.js: readings and alerts, drive times, the
+# usual day. Each run has its own limits (10 ms of work and 50 calls out on the
+# free plan), so a slow job cannot stop the alerts. The strings must match.
+[triggers]
+crons = ["*/5 * * * *", "*/15 * * * *", "10 * * * *"]
 
 [observability]
 enabled = true

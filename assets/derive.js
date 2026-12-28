@@ -9,7 +9,8 @@ export const OLD_AFTER_MIN = 90;
 // Bridges with official live cameras on the Chihuahua bridge trust's page.
 export const CAMERAS = ['pdn', 'stanton', 'zaragoza'];
 
-const dayKey = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
+const dayKey = (iso) => dayFormat.format(new Date(iso));
 
 // A bridge's wait in one past reading, for one lane.
 export function pastWait(entry, id, mode) {

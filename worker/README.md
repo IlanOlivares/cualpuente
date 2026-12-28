@@ -1,8 +1,11 @@
 # Collector on Cloudflare
 
-A Worker named `cualpuente` in the Cloudflare account under
-hello@ilanolivares.com. It replaces the GitHub Action schedule, which GitHub
-was not firing. The free plan is enough.
+A Worker named `cualpuente` in the owner's Cloudflare account. It replaces the
+GitHub Action schedule, which GitHub was not firing. The free plan is enough.
+
+It has three timers (`JOBS` in `src/index.js`), so that each job has its own
+share of the free plan's limits: readings and alerts every 5 minutes, drive
+times every 15, and the usual day once an hour.
 
 Cloudflare builds and deploys it from this folder on every push to `main`
 (Workers & Pages > cualpuente > Settings > Builds, path `worker`, using its own "cualpuente build token"). Readings

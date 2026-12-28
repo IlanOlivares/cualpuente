@@ -23,11 +23,11 @@ import { alertsApi, checkAlerts, checkReceipts } from './alerts.js';
 const KEEP = 60;
 const TZ = 'America/Denver';
 const TYPICAL_DAYS = 28;
-const DRIVE_EVERY_MIN = 15; // 4 origins x 5 bridges x 96 runs = 1,920 calls a day
 
 async function collect(env) {
   const res = await fetch(SOURCE, {
     headers: { accept: 'application/json', 'user-agent': 'cualpuente.com wait-time collector' },
+    signal: AbortSignal.timeout(30000),
   });
   if (!res.ok) throw new Error(`CBP answered ${res.status}`);
   const latest = normalize(await res.json());
@@ -46,13 +46,14 @@ async function collect(env) {
   const day = latest.fetched.slice(0, 10);
   const today = JSON.parse(await env.DATA.get(`day:${day}`) || '[]');
   today.push({ t: latest.fetched, ...line });
-  await Promise.all([
+  // Alerts do not wait for the writes to work: past the day's allowance, KV refuses them.
+  const saved = Promise.all([
     env.DATA.put('latest', JSON.stringify(latest)),
     env.DATA.put('recent', JSON.stringify(recent.slice(-KEEP))),
     env.DATA.put(`day:${day}`, JSON.stringify(today)),
     env.DATA.put('last', key),
-  ]);
-  return `new reading from ${line.at}, ${await alerts()}`;
+  ]).then(() => '', (e) => `, not saved: ${e.message}`);
+  return `new reading from ${line.at}, ${await alerts()}${await saved}`;
 }
 
 // CBP writes its notices in English. Keep a Spanish version of each, written by
@@ -94,25 +95,32 @@ function local(ms) {
 
 const median = (list) => { const a = [...list].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); };
 
-// The usual wait for each hour of a weekday, a Saturday and a Sunday: the
-// median of what was showing at half past each hour over the last four weeks.
-function typicalFrom(entries, now = Date.now()) {
+// What was showing at half past each hour: [{ ms, kind, hour, date, b }].
+function hoursFrom(entries, now) {
   const list = entries.filter((e) => e && e.t && e.b).map((e) => ({ ms: new Date(e.t).getTime(), b: e.b })).sort((a, b) => a.ms - b.ms);
+  const hours = [];
+  if (!list.length) return hours;
+  let i = 0;
+  const first = Math.ceil((list[0].ms - 1800000) / 3600000) * 3600000 + 1800000;
+  for (let at = first; at <= Math.min(now, list[list.length - 1].ms + 3600000); at += 3600000) {
+    while (i + 1 < list.length && list[i + 1].ms <= at) i += 1;
+    if (list[i].ms > at || at - list[i].ms > 3 * 3600000) continue; // a gap in the record
+    hours.push({ ms: at, ...local(at), b: list[i].b });
+  }
+  return hours;
+}
+
+// The usual wait for each hour of a weekday, a Saturday and a Sunday: the
+// median of those hours over the last four weeks.
+function usualFrom(hours, now) {
   const kinds = { wk: {}, sat: {}, sun: {} };
   const dates = { wk: new Set(), sat: new Set(), sun: new Set() };
-  if (list.length) {
-    let i = 0;
-    const first = Math.ceil((list[0].ms - 1800000) / 3600000) * 3600000 + 1800000;
-    for (let at = first; at <= Math.min(now, list[list.length - 1].ms + 3600000); at += 3600000) {
-      while (i + 1 < list.length && list[i + 1].ms <= at) i += 1;
-      if (list[i].ms > at || at - list[i].ms > 3 * 3600000) continue; // a gap in the record
-      const { kind, hour, date } = local(at);
-      dates[kind].add(date);
-      for (const [id, lanes] of Object.entries(list[i].b)) {
-        for (const [mode, min] of Object.entries(lanes)) {
-          if (min === null) continue;
-          (((kinds[kind][id] ||= {})[mode] ||= Array.from({ length: 24 }, () => []))[hour]).push(min);
-        }
+  for (const { kind, hour, date, b } of hours) {
+    dates[kind].add(date);
+    for (const [id, lanes] of Object.entries(b)) {
+      for (const [mode, min] of Object.entries(lanes)) {
+        if (min === null) continue;
+        (((kinds[kind][id] ||= {})[mode] ||= Array.from({ length: 24 }, () => []))[hour]).push(min);
       }
     }
   }
@@ -123,13 +131,21 @@ function typicalFrom(entries, now = Date.now()) {
   }
   return { at: new Date(now).toISOString(), days: Object.fromEntries(Object.entries(dates).map(([k, v]) => [k, v.size])), kinds };
 }
+const typicalFrom = (entries, now = Date.now()) => usualFrom(hoursFrom(entries, now), now);
 
-async function typical(env) {
-  const keys = Array.from({ length: TYPICAL_DAYS + 1 }, (_, i) => `day:${new Date(Date.now() - i * 86400000).toISOString().slice(0, 10)}`);
+// Four weeks of readings are too many to go through every hour, so the hours
+// already worked out are kept, and only the last two days are read again.
+async function typical(env, now = Date.now()) {
+  const day = (back) => new Date(now - back * 86400000).toISOString().slice(0, 10);
+  const kept = JSON.parse(await env.DATA.get('hours') || 'null');
+  const keys = Array.from({ length: kept ? 2 : TYPICAL_DAYS + 1 }, (_, i) => `day:${day(i)}`);
   const days = await Promise.all(keys.map((k) => env.DATA.get(k)));
-  const entries = days.flatMap((d) => (d ? JSON.parse(d) : []));
-  await env.DATA.put('typical', JSON.stringify(typicalFrom(entries)));
-  return `typical day updated from ${entries.length} readings`;
+  const oldest = Date.parse(day(TYPICAL_DAYS));
+  const byHour = new Map((kept || []).filter((h) => h.ms >= oldest).map((h) => [h.ms, h]));
+  for (const h of hoursFrom(days.flatMap((d) => (d ? JSON.parse(d) : [])), now)) byHour.set(h.ms, h);
+  const hours = [...byHour.values()].sort((a, b) => a.ms - b.ms);
+  await Promise.all([env.DATA.put('hours', JSON.stringify(hours)), env.DATA.put('typical', JSON.stringify(usualFrom(hours, now)))]);
+  return `typical day updated from ${hours.length} hours`;
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -139,7 +155,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function driveOne(env, from, to, again = true) {
   const url = `https://api.tomtom.com/routing/1/calculateRoute/${from.lat},${from.lng}:${to.lat},${to.lng}/json`
     + `?traffic=true&routeType=fastest&travelMode=car&key=${env.TOMTOM_KEY}`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (res.status === 429 && again) { await pause(1500); return driveOne(env, from, to, false); }
   if (!res.ok) throw new Error(`TomTom answered ${res.status}`);
   const seconds = (await res.json()).routes?.[0]?.summary?.travelTimeInSeconds;
@@ -162,13 +178,17 @@ async function drive(env) {
 
 const FILES = { '/latest.json': 'latest', '/recent.json': 'recent', '/drive.json': 'drive', '/typical.json': 'typical', '/notices.json': 'notices' };
 
+// One entry for each timer in wrangler.toml.
+const EVERY_5 = '*/5 * * * *';
+const JOBS = {
+  [EVERY_5]: [collect, (env) => checkReceipts(env)],
+  '*/15 * * * *': [drive], // 4 origins x 5 bridges x 96 runs = 1,920 calls a day
+  '10 * * * *': [(env) => typical(env)],
+};
+
 export default {
-  async scheduled(event, env, ctx) {
-    const minute = new Date(event.scheduledTime).getUTCMinutes();
-    const jobs = [collect(env)];
-    if (minute % DRIVE_EVERY_MIN === 0) jobs.push(drive(env));
-    if (minute === 10) jobs.push(typical(env)); // hourly, off the busy minute
-    jobs.push(checkReceipts(env));
+  async scheduled(event, env) {
+    const jobs = (JOBS[event.cron] || JOBS[EVERY_5]).map((job) => job(env));
     const done = await Promise.allSettled(jobs);
     done.forEach((d) => console.log(d.status === 'fulfilled' ? d.value : `failed: ${d.reason.message}`));
   },
@@ -184,4 +204,4 @@ export default {
   },
 };
 
-export { collect, drive, typicalFrom };
+export { JOBS, collect, drive, typical, typicalFrom };

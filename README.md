@@ -34,19 +34,21 @@ assets/logic.js       picks the bridge (no DOM, testable with Node)
 assets/fonts/         Inter Tight, self-hosted (SIL Open Font License)
 data/sample.json      a real CBP reading, used only until live data exists
 assets/normalize.js   turns CBP's feed into the shape the site uses
-scripts/collect.mjs   saves each new reading, for history
-.github/workflows/    runs the collector every 10 minutes
+worker/               collects readings on a timer and sends the app's alerts
+scripts/collect.mjs   a manual backup of the collector
+.github/workflows/    runs that backup, by hand only
 ```
 
 The page reads CBP's feed directly from the browser, so the answer does not depend on the collector.
 
-The collector saves three things to the `data` branch:
+The Worker in `worker/` keeps the history (see below). The backup collector saves
+three things to the `data` branch instead:
 
 - `latest.json`, the fallback if CBP can't be reached from the browser.
 - `recent.json`, the last 60 readings, for the trend and today's chart.
 - `history/YYYY-MM.ndjson`, one line per new reading. This is what a future "best time to cross" feature will learn from.
 
-There is no build step and no server. The site is static files.
+There is no build step. The site is static files.
 
 ## Run it locally
 
@@ -73,7 +75,8 @@ collector and the app: `logic.js`, `normalize.js`, `strings.js`, `derive.js` and
 
 Wait times come from U.S. Customs and Border Protection's public feed (bwt.cbp.gov), which CBP updates about once an hour. This project is not affiliated with CBP or any government.
 
-Drive times are a rough estimate from straight-line distance, not live traffic.
+Drive times come from live traffic (TomTom) while the Worker's figures are under
+45 minutes old, and otherwise from straight-line distance.
 
 ## Pages and search
 
@@ -84,11 +87,11 @@ by hand. Titles, descriptions, canonical and hreflang links, share images
 (`assets/og-es.jpg`, `assets/og-en.jpg`) and structured data live there.
 `robots.txt` and `sitemap.xml` sit at the root.
 
-## Collector on Cloudflare (ready, not deployed)
+## Collector on Cloudflare
 
-`worker/` holds a Cloudflare Worker that collects on a five-minute timer and,
-with a TomTom key, measures real drive times. Steps are in `worker/README.md`.
-Until `WORKER` is set in `assets/app.js`, the site ignores it.
+`worker/` holds the Cloudflare Worker that collects on a five-minute timer,
+measures real drive times and sends the app's alerts. Cloudflare deploys it on
+every push to `main`. See `worker/README.md`.
 
 ## Brand
 
