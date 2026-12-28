@@ -1,0 +1,34 @@
+# Changelog
+
+One plain line per finished change, newest first, with what it affects: site,
+app or server. App changes reach phones with the next build or app update.
+
+## 2026-12-27
+
+- **Site, app:** "Where do the times come from?" now says that drive times use TomTom traffic data.
+- **Site:** Removed the extra line above the footer.
+- **Server:** Readings and alerts, drive times and the usual day now run on separate timers, so a slow job can't stop the alerts.
+- **Server:** Alerts are sent even if saving a reading fails.
+- **Server:** The usual day is worked out from open lanes only, with less work each hour.
+- **App:** "My location" refreshes when you return to the app, and a slow answer no longer loses it.
+- **App:** The alerts screen no longer shows an outdated alert.
+- **Site:** Published the privacy policy and terms of use, in Spanish and English.
+- **Site, app, server:** Readings that CBP posts a little early are dated today, not yesterday.
+- **Server:** Turned alerts on.
+- **App:** Added the icon, splash screen, About page, language choice and offline messages.
+- **App, server:** Added alerts: get told when a bridge drops below a wait you choose.
+- **App:** Added Home Screen and Lock Screen widgets.
+- **App:** Built the main flow: two questions, the best bridge, the others, and each bridge's details.
+- **Site:** Moved wording, chart and sky code into files the app can share, with no visible change.
+
+## 2026-12-26
+
+- **Site:** Smoother scrolling on phones, a smoother chart line and a feedback link.
+- **Site, server:** Added tolls, the usual day on the chart, and CBP notices in Spanish.
+- **Site:** Shows when a reading last changed, and long waits in hours.
+- **Site:** New logo, icons and share images.
+- **Site, server:** The server now collects readings and measures drive times with traffic.
+- **Site:** Added links to the live bridge cameras.
+- **Site:** Separate Spanish and English pages, ready for search and sharing.
+- **Site:** Asks how you cross and where you leave from, then remembers it.
+- **Site:** First version, redesigned the same day around the sky over El Paso.
