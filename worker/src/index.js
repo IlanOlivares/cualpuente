@@ -12,13 +12,15 @@
 //   /typical.json  the usual wait by hour, from the last four weeks
 //   /notices.json  CBP's notices with a Spanish translation
 //
-// It also keeps the app's alerts and sends them: see alerts.js.
+// It also keeps the app's alerts and sends them (alerts.js), and forwards
+// /camera/{bridge} to that bridge's live video (cameras.js).
 //
 // Readings live in one KV namespace bound as DATA. See worker/README.md to deploy.
 
 import { SOURCE, normalize, historyLine } from '../../assets/normalize.js';
 import { BRIDGES, ORIGINS } from '../../assets/logic.js';
 import { alertsApi, checkAlerts, checkReceipts } from './alerts.js';
+import { camera } from './cameras.js';
 
 const KEEP = 60;
 const TZ = 'America/Denver';
@@ -200,6 +202,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/alerts' || pathname.startsWith('/alerts/')) return alertsApi(request, env);
+    if (pathname.startsWith('/camera/')) return camera(pathname.slice(8));
     const key = FILES[pathname];
     const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' };
     if (!key) return new Response('{"error":"not found"}', { status: 404, headers });

@@ -64,6 +64,7 @@ version reads. That covers:
 
 - `/latest.json`, `/recent.json`, `/drive.json`, `/typical.json` and
   `/notices.json`: their addresses, fields and time formats
+- `/camera/{bridge}`: its address, and that it forwards to a page that opens
 - `/alerts`: its methods, fields, error answers and `Authorization` header
 - The bridge, lane, area and lane-state ids in `assets/logic.js` and
   `assets/normalize.js`

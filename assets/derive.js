@@ -6,8 +6,9 @@ import { TZ } from './strings.js';
 // A reading older than this is stale, and says so.
 export const OLD_AFTER_MIN = 90;
 
-// Bridges with official live cameras on the Chihuahua bridge trust's page.
-export const CAMERAS = ['pdn', 'stanton', 'zaragoza'];
+// Bridges with an official live camera. The server forwards /camera/{id} to the
+// video of the moment: see worker/src/cameras.js.
+export const CAMERAS = ['pdn', 'stanton', 'bota', 'zaragoza'];
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
 const dayKey = (iso) => dayFormat.format(new Date(iso));

@@ -15,6 +15,13 @@ For real drive times, add a secret named `TOMTOM_KEY` under Settings >
 Variables and secrets. Without it the Worker still collects wait times and the
 site keeps its rough drive estimate.
 
+## Cameras
+
+`/camera/{bridge}` forwards to that bridge's live video on YouTube
+(`src/cameras.js`). Santa Fe, Stanton and Zaragoza follow the bridge trust's
+fixed addresses, so they keep up by themselves. Puente Libre's video is set by
+hand. Anything that can't be found goes to the trust's own page.
+
 ## Alerts
 
 `src/alerts.js` keeps the alerts people set in the app and sends them through

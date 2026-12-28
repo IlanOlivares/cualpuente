@@ -479,6 +479,7 @@ function paint() {
     const cams = $('cams');
     cams.hidden = !CAMERAS.includes(shownId);
     cams.textContent = t.cams;
+    if (WORKER) cams.href = `${WORKER}/camera/${shownId}`;
     const notice = $('notice');
     notice.hidden = !raw.notice;
     const spanish = state.lang === 'es' && state.notices[shownId] && state.notices[shownId].en === raw.notice ? state.notices[shownId].es : '';

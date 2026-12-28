@@ -10,11 +10,10 @@ import { Page } from '../../components/Page';
 import { Pill } from '../../components/Pill';
 import { Words, useVoice } from '../../components/Words';
 import { useAlert } from '../../data/alerts';
+import { WORKER } from '../../data/api';
 import { LaneView, useStore } from '../../data/store';
 import { BRIDGES, CAMERAS, MODES, T, chartShape, clock, dur, easesAt, hourLabel, hoursText, laneFor, statusFor, tollFor, waitWords, type Lane, type Mode, type Status } from '../../shared';
 import { color, hairline } from '../../theme';
-
-const CAMERA_PAGE = 'https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php';
 
 function Fact({ label, value, status }: { label: string; value: string; status?: Status }) {
   return (
@@ -85,7 +84,7 @@ function Detail({ id }: { id: string }) {
             </View>
           ) : null}
           {CAMERAS.includes(id) ? (
-            <Link web text={t.cams} onPress={() => Linking.openURL(CAMERA_PAGE).catch(() => {})} style={{ marginTop: 12 }} />
+            <Link web text={t.cams} onPress={() => Linking.openURL(`${WORKER}/camera/${id}`).catch(() => {})} style={{ marginTop: 12 }} />
           ) : null}
           <Words accessibilityRole="header" soft size={15} weight={500} style={{ marginTop: 40 }}>{t.otherLanes}</Words>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, rowGap: 14 }}>

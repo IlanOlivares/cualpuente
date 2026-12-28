@@ -3,6 +3,10 @@
 One plain line per finished change, newest first, with what it affects: site,
 app or server. App changes reach phones with the next build or app update.
 
+## 2026-12-28
+
+- **Site, app, server:** "See the line live" now opens that bridge's own live video, and Puente Libre has one too.
+
 ## 2026-12-27
 
 - **Site, app:** "Where do the times come from?" now says that drive times use TomTom traffic data.
