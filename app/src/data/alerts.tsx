@@ -2,7 +2,7 @@
 // remembers a copy, so the screens can show it at once and offline.
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { Lang, Mode } from '../shared';
 import { WORKER } from './api';
@@ -32,6 +32,7 @@ async function call(method: string, path: string, token: string, body?: object) 
 function useAlertValue() {
   const [kept, setKept] = useState<Kept>(() => read<Kept>('alert'));
   const [now, setNow] = useState(Date.now);
+  const turn = useRef(0); // counts what the person does, so a slow answer from before it is dropped
   const keep = useCallback((next: Kept) => { setKept(next); write('alert', next); }, []);
 
   // Whether it is still there: it may have fired. Without an alert, nothing is asked.
@@ -39,8 +40,9 @@ function useAlertValue() {
   const check = useCallback(async () => {
     setNow(Date.now());
     if (!token) return;
+    const asked = turn.current;
     const res = await call('GET', '', token).catch(() => null);
-    if (res?.status !== 200) return;
+    if (res?.status !== 200 || asked !== turn.current) return;
     const alert: Alert | undefined = res.data.alerts[0];
     keep(alert ? { token, alert } : null);
   }, [token, keep]);
@@ -57,7 +59,9 @@ function useAlertValue() {
     try {
       if (!(await askPermission(wish.lang))) return { is: 'denied' };
       const mine = await pushToken();
+      turn.current += 1;
       const { status, data } = await call('POST', '', mine, { ...wish, replace });
+      turn.current += 1;
       if (status === 201) { keep({ token: mine, alert: data }); return { is: 'set' }; }
       if (status === 409 && data.alerts?.[0]) { keep({ token: mine, alert: data.alerts[0] }); return { is: 'taken', alert: data.alerts[0] }; }
     } catch { /* said on the screen */ }
@@ -66,7 +70,9 @@ function useAlertValue() {
 
   const remove = useCallback(async (): Promise<boolean> => {
     if (!kept) return true;
+    turn.current += 1;
     const res = await call('DELETE', `/${kept.alert.id}`, kept.token).catch(() => null);
+    turn.current += 1;
     const gone = res?.status === 204 || res?.status === 404;
     if (gone) keep(null);
     return gone;

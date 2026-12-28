@@ -2,6 +2,9 @@ import * as Location from 'expo-location';
 
 export type Place = { lat: number; lng: number };
 
+// Whether the person lets the app see where they are.
+export const mayLocate = async () => (await Location.getForegroundPermissionsAsync()).granted;
+
 // Where the phone is, or null. Used on the phone only; it is never stored or
 // sent. `ask` false means: only if the person already allowed it.
 export async function locate(ask: boolean): Promise<Place | null> {

@@ -5,7 +5,7 @@ import { nearestArea } from '../widgets/answers';
 import { showOnWidgets } from '../widgets/show';
 import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hourChange, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
 import { getDrive, getNotices, getReading, getRecent, getTypical, minutesNow, type Drive, type Notices, type Recent, type Typical } from './api';
-import { locate, type Place } from './location';
+import { locate, mayLocate, type Place } from './location';
 import { firstPrefs, langOf, type Prefs } from './prefs';
 import { read, write } from './storage';
 
@@ -26,6 +26,9 @@ function useStoreValue() {
   const [geo, setGeo] = useState<Place | null>(null);
   const [now, setNow] = useState(Date.now);
   const lastLoad = useRef(0);
+  const showing = useRef(false); // some reading is on screen, new or saved
+  const wanted = useRef(prefs.origin);
+  wanted.current = prefs.origin;
 
   const change = useCallback((next: Partial<Prefs>) => setPrefs((p) => {
     const all = { ...p, ...next };
@@ -41,35 +44,45 @@ function useStoreValue() {
     getDrive().then((d) => d && setDrive(d));
     getNotices().then((d) => d && setNotices(d));
 
-    const useSaved = () => {
+    const showSaved = () => {
+      if (showing.current) return;
       const last = read<Reading>('last');
-      setKind((k) => {
-        if (k === 'live' || k === 'cached') return k;
-        if (last && last.bridges) { setData(last); return 'cached'; }
-        return k;
-      });
-      return Boolean(last && last.bridges);
+      if (!last?.bridges) return;
+      showing.current = true;
+      setData(last); setKind('cached');
     };
-    const patience = setTimeout(useSaved, PATIENCE_MS);
+    const patience = setTimeout(showSaved, PATIENCE_MS);
     try {
       const latest = await getReading();
+      showing.current = true;
       setData(latest); setKind('live'); write('last', latest);
     } catch {
-      if (!useSaved()) setKind((k) => k || 'failed');
+      showSaved();
+      if (!showing.current) setKind('failed');
     } finally { clearTimeout(patience); setNow(Date.now()); }
   }, []);
 
+  // A saved "my location" needs a fresh position at each start and each return,
+  // but never a surprise prompt. Only a withdrawn permission undoes the choice:
+  // when the phone is just slow to answer, the last known area stands in.
+  const findMe = useCallback(async () => {
+    if (wanted.current !== 'geo') return;
+    const place = await locate(false);
+    if (place) setGeo(place);
+    else if (!(await mayLocate().catch(() => true)) && wanted.current === 'geo') change({ origin: null });
+  }, [change]);
+
   useEffect(() => {
-    refresh();
+    refresh(); findMe();
     const often = setInterval(() => { if (AppState.currentState === 'active') setNow(Date.now()); }, 30000);
     const five = setInterval(() => { if (AppState.currentState === 'active') refresh(); }, REFRESH_MS);
     const back = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
       setNow(Date.now());
-      if (Date.now() - lastLoad.current > 60000) refresh();
+      if (Date.now() - lastLoad.current > 60000) { refresh(); findMe(); }
     });
     return () => { clearInterval(often); clearInterval(five); back.remove(); };
-  }, [refresh]);
+  }, [refresh, findMe]);
 
   useEffect(() => {
     if (kind !== 'failed' && kind !== 'cached') return;
@@ -77,15 +90,10 @@ function useStoreValue() {
     return () => clearInterval(again);
   }, [kind, refresh]);
 
-  // A saved "my location" needs a fresh position each time, but never a surprise prompt.
-  useEffect(() => {
-    if (prefs.origin !== 'geo' || geo) return;
-    locate(false).then((place) => (place ? setGeo(place) : change({ origin: null })));
-  }, [prefs.origin, geo, change]);
-
   const lang = langOf(prefs);
-  const named = ORIGINS.find((o) => o.id === prefs.origin) || null;
-  const origin = prefs.origin === 'geo' ? geo : named;
+  const mine = prefs.origin === 'geo' ? geo : null;
+  const named = mine ? null : ORIGINS.find((o) => o.id === (prefs.origin === 'geo' ? prefs.near : prefs.origin)) || null;
+  const origin = mine || named;
   useEffect(() => { if (geo && nearestArea(geo) !== prefs.near) change({ near: nearestArea(geo) }); }, [geo, prefs.near, change]);
 
   // The widgets show what the app knows, as soon as it knows it.
@@ -104,7 +112,7 @@ function useStoreValue() {
     return {
       prefs, change, setGeo, refresh, data, kind, recent, notices, lang, t, mode, origin, ranked, now,
       answer: (data ? verdict(ranked) : null) as Verdict,
-      originName: prefs.origin === 'geo' && geo ? t.fromGeo : named ? t.from(named.name[lang]) : t.fromAny,
+      originName: mine ? t.fromGeo : named ? t.from(named.name[lang]) : t.fromAny,
       // The trend, the sighting time and the usual day only make sense beside a live reading.
       changeOf: (row: Row): number | null => (live ? hourChange(recent as any, row.id, mode, row.at, row.min) : null),
       usualOf: (id: string) => (live ? usual(typical as any, id, mode, now) : null),
@@ -117,7 +125,7 @@ function useStoreValue() {
         return { old, text: old ? t.old(clock(seen, lang), ageText(age, lang)) : t.fresh(clock(seen, lang)), time: clock(seen, lang) };
       },
     };
-  }, [prefs, change, refresh, data, kind, recent, typical, drive, notices, geo, now, lang, origin, named]);
+  }, [prefs, change, refresh, data, kind, recent, typical, drive, notices, mine, now, lang, origin, named]);
   return useMemo(() => ({ ...viewAs(prefs.mode), viewAs }), [viewAs, prefs.mode]);
 }
 
