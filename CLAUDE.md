@@ -34,6 +34,7 @@ Some pages are written by scripts. Do not edit them by hand:
 | `assets/strings.js` (all wording, formats) | yes | yes | yes |
 | `assets/derive.js` (trend, usual day, chart) | yes | yes | yes |
 | `assets/sky.js` (sky colours) | yes | yes | no |
+| `assets/logo-motion.js` (the logo's opening animation) | yes | yes | no |
 
 - Check a change to a shared file on both the site and the app, in Spanish and
   English. If the server uses the file, its tests must pass too.

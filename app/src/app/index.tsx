@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { Link } from '../components/Link';
 import { Logo } from '../components/Logo';
 import { Arrive, Stage, useGo } from '../components/Motion';
+import { Opening, useOpening, type Box } from '../components/Opening';
 import { Others } from '../components/Others';
 import { Pill } from '../components/Pill';
 import { Sky } from '../components/Sky';
@@ -16,7 +17,7 @@ import { Words } from '../components/Words';
 import { useStore } from '../data/store';
 import { readableSky, type Sky as SkyColours } from '../readable-sky';
 import { clock, dur, statusFor, type Status } from '../shared';
-import { COLUMN, PAD, statusColor } from '../theme';
+import { COLUMN, PAD, color, statusColor } from '../theme';
 
 const SITE = 'https://cualpuente.com/';
 
@@ -60,7 +61,9 @@ function Screen({ colours }: { colours: SkyColours }) {
     return () => sub.remove();
   });
 
-  const { refresh, answer } = useStore();
+  const { refresh, answer, kind } = useStore();
+  const { opening, onOpened } = useOpening();
+  const [home, setHome] = useState<Box | null>(null); // where the header's mark is
   const [pulling, setPulling] = useState(false);
   // Held a moment, so a quick refresh is still seen to happen.
   const pull = async () => { setPulling(true); await Promise.all([refresh(), new Promise((r) => setTimeout(r, 700))]); setPulling(false); };
@@ -74,11 +77,12 @@ function Screen({ colours }: { colours: SkyColours }) {
         <View style={{ position: 'absolute', left: 0, right: 0, top: -height, height, backgroundColor: colours.sky[0] }} />
         <Sky colours={colours} active={focused && skyShown} />
         <View style={{ flex: 1, width: '100%', maxWidth: COLUMN, alignSelf: 'center' }}>
-          <Logo lit={lit} />
+          <Logo lit={lit} onPlace={opening ? setHome : undefined} />
           {/* iPhone draws its own spinner behind the sky and the camera; Android's floats above. */}
           {pulling && Platform.OS === 'ios' ? <ActivityIndicator color="#ffffff" style={{ position: 'absolute', right: 0, top: 6 }} /> : null}
           {asking ? <Ask key={asking} question={asking} first={!prefs.asked} onDone={done} /> : <Home onAsk={show} onMore={() => scroll.current?.scrollTo({ y: first - insets.top })} />}
         </View>
+        {opening ? <Opening ready={Boolean(asking || kind)} lit={lit || color.sun} home={home} onDone={onOpened} /> : null}
       </View>
       {asking ? null : <More bottom={insets.bottom} />}
     </ScrollView>

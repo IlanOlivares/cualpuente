@@ -30,6 +30,7 @@ assets/app.js         rendering
 assets/strings.js     every word in Spanish and English, and the formatters
 assets/derive.js      the trend, the usual day, the shape of the chart
 assets/sky.js         the sky palettes and how they blend
+assets/logo-motion.js the logo's opening animation, as numbers
 assets/logic.js       picks the bridge (no DOM, testable with Node)
 assets/fonts/         Inter Tight, self-hosted (SIL Open Font License)
 data/sample.json      a real CBP reading, used only until live data exists
@@ -63,8 +64,8 @@ Useful switches while designing: `?sky=dawn|day|sunset|night`, `?mode=car|ready|
 ## Tests
 
 `npm install`, then `npm test`. They cover the modules shared by the site, the
-collector and the app: `logic.js`, `normalize.js`, `strings.js`, `derive.js` and
-`sky.js`. The site itself needs none of this to run.
+collector and the app: `logic.js`, `normalize.js`, `strings.js`, `derive.js`,
+`sky.js` and `logo-motion.js`. The site itself needs none of this to run.
 
 ## The app
 

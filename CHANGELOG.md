@@ -5,6 +5,8 @@ app or server. App changes reach phones with the next build or app update.
 
 ## 2026-12-28
 
+- **Site, app:** The logo opens with its animation: five lines move up and the lit dot reaches the front. Once per visit on the site, and once per start in the app, never when a notification or widget opens it, or with reduced motion on.
+- **App:** The splash screen now stays until the first screen is drawn, so no empty screen shows in between.
 - **Brand files:** The guideline now covers motion, the sky, screens and files. The full logo comes as SVG, and the logo animation as a video. Nothing changes on the site or app yet.
 - **Site, app:** When CBP blanks a bridge ("Update Pending"), its last numbers stay for up to 90 minutes, marked with their own time.
 - **Site, app, server:** A bridge that CBP marks closed now says "Cerrado", not "Sin lectura".

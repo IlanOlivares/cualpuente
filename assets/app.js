@@ -35,7 +35,8 @@ const saved = (() => {
 const PAGE_LANG = document.documentElement.dataset.page === 'en' ? 'en' : 'es';
 const HOME = { es: '/', en: '/en/' };
 // Someone who picked the other language before goes straight to it.
-if (!params.has('lang') && ['es', 'en'].includes(saved.lang) && saved.lang !== PAGE_LANG) {
+const leaving = !params.has('lang') && ['es', 'en'].includes(saved.lang) && saved.lang !== PAGE_LANG;
+if (leaving) {
   location.replace(HOME[saved.lang] + location.search);
 }
 
@@ -212,6 +213,41 @@ function go(change) {
     arrive();
     moving = false;
   }, 170);
+}
+
+// The header logo's opening, once per visit. It loads on its own, so nothing
+// waits for it, and the still logo stays on the page underneath.
+function openLogo() {
+  if (leaving) return;
+  try {
+    if (sessionStorage.getItem('cp:opened')) return;
+    sessionStorage.setItem('cp:opened', '1');
+  } catch { return; } // can't tell a refresh from a first visit
+  if (calm.matches || document.hidden) return;
+  import('./logo-motion.js').then(({ MOTION_END, MOTION_CLIP_X, openingAt }) => {
+    const logo = $('mark').querySelector('.logo');
+    const clip = svg('clipPath', { id: 'crossing' });
+    clip.append(svg('rect', { x: -20, y: -4, width: MOTION_CLIP_X + 20, height: 84 }));
+    const cars = svg('g', { 'clip-path': 'url(#crossing)' });
+    cars.append(...openingAt(0).map((d) => svg('circle', { cy: d.y, ...(d.lit ? { class: 'lit', fill: 'var(--lit, #ffc27a)' } : { fill: 'currentColor' }) })));
+    const draw = (t) => openingAt(t).forEach((d, i) => {
+      const dot = cars.children[i];
+      dot.setAttribute('cx', d.x.toFixed(2));
+      dot.setAttribute('r', d.r.toFixed(2));
+      dot.setAttribute('fill-opacity', d.opacity.toFixed(3));
+    });
+    draw(0);
+    logo.prepend(clip, cars); // before the line, so the line is drawn on top
+    logo.classList.add('moving');
+    let from;
+    requestAnimationFrame(function frame(now) {
+      from ??= now;
+      const t = (now - from) / 1000;
+      if (t < MOTION_END && !calm.matches) { draw(t); requestAnimationFrame(frame); return; }
+      logo.classList.remove('moving');
+      clip.remove(); cars.remove();
+    });
+  }).catch(() => {});
 }
 
 /* ---------- Render ---------- */
@@ -628,3 +664,4 @@ if (state.origin === 'geo') { if ('geolocation' in navigator && !state.ask) loca
 paintSky();
 render();
 refresh();
+openLogo();
