@@ -12,6 +12,7 @@ import { Words, useVoice } from '../../components/Words';
 import { useAlert } from '../../data/alerts';
 import { WORKER } from '../../data/api';
 import { LaneView, useStore } from '../../data/store';
+import { tick } from '../../haptics';
 import { BRIDGES, CAMERAS, MODES, T, chartShape, clock, dur, easesAt, hourLabel, hoursText, laneFor, statusFor, tollFor, waitWords, type Lane, type Mode, type Status } from '../../shared';
 import { color, hairline } from '../../theme';
 
@@ -34,7 +35,7 @@ export default function Bridge() {
 }
 
 function Detail({ id }: { id: string }) {
-  const { t, lang, data, kind, ranked, mode, origin, recent, notices, changeOf, usualOf, freshness } = useStore();
+  const { t, lang, data, kind, prefs, change, ranked, mode, origin, recent, notices, changeOf, usualOf, freshness } = useStore();
   const router = useRouter();
   const { alert } = useAlert();
   const voice = useVoice();
@@ -86,6 +87,7 @@ function Detail({ id }: { id: string }) {
           {CAMERAS.includes(id) ? (
             <Link web text={t.cams} onPress={() => Linking.openURL(`${WORKER}/camera/${id}`).catch(() => {})} style={{ marginTop: 12 }} />
           ) : null}
+          <Link text={prefs.bridge === id ? t.mineUnset : t.mineSet} onPress={() => { tick(); change({ bridge: prefs.bridge === id ? undefined : id }); }} style={{ marginTop: CAMERAS.includes(id) ? 0 : 12 }} />
           <Words accessibilityRole="header" soft size={15} weight={500} style={{ marginTop: 40 }}>{t.otherLanes}</Words>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, rowGap: 14 }}>
             {(MODES as Mode[]).filter((m) => m !== mode).map((m) => {

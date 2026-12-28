@@ -97,3 +97,20 @@ test('nothing handed to a widget is null or missing, even with every lane closed
     }
   }
 });
+
+test('a bridge someone keeps leads every lane where it is open, and the others follow without it', () => {
+  let led = 0, shut = 0;
+  for (const lang of ['es', 'en']) {
+    const { cells } = propsAt(known, { ...choice, lang, bridge: 'zaragoza' }, NOW);
+    for (const mode of MODES) for (const area of AREAS) {
+      const ranked = rank(reading, mode, ORIGINS.find((o) => o.id === area) || null, minutes);
+      const cell = cells[`${mode}.${area}`], open = ranked.find((r) => r.id === 'zaragoza').min !== null;
+      expect(cell.name).toBe(name(open ? 'zaragoza' : verdict(ranked).best.id, lang));
+      expect(cell.rows.map((r) => r.name)).not.toContain(cell.name);
+      if (open) { led += 1; expect(cell.say.startsWith(T[lang].sayMine(cell.name))).toBe(true); }
+      else { shut += 1; expect(cell.say).toContain(T[lang].mineShut(name('zaragoza', lang), ranked.find((r) => r.id === 'zaragoza').state)); }
+    }
+  }
+  expect(led).toBeGreaterThan(0);
+  expect(led + shut).toBe(2 * 4 * 5);
+});

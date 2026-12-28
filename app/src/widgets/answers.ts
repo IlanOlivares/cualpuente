@@ -3,7 +3,7 @@
 // the main screen, and hands over finished words for every lane and area.
 import type { Drive, Recent } from '../data/api';
 import { readableSky } from '../readable-sky';
-import { sayAnswer, sayRead } from '../say';
+import { besideMine, sayAnswer, sayRead } from '../say';
 import {
   BRIDGES, MODES, OLD_AFTER_MIN, ORIGINS, T, clock, dayShort, driveMinutes, dur, rank, seenAt, statusFor, verdict, waitWords,
   type Lang, type Mode, type Reading, type Row, type Status, type Verdict,
@@ -20,7 +20,7 @@ export type Cell = {
 };
 export type WidgetProps = { choice?: { lane: string; area: string }; cells?: Record<string, Cell>; sky?: string[]; open?: string; old?: string };
 export type Known = { reading: Reading; recent: Recent; minutes: Drive['minutes'] | null };
-export type Choice = { mode: Mode; area: string | null; lang: Lang };
+export type Choice = { mode: Mode; area: string | null; lang: Lang; bridge?: string };
 
 export const NO_AREA = 'none';
 export const AREAS = [NO_AREA, ...ORIGINS.map((o) => o.id)];
@@ -40,11 +40,11 @@ const hex = (rgb: string) => `#${(rgb.match(/\d+/g) || []).slice(0, 3).map((v) =
 // "1 h 25": the hour already says what the 25 is, and the names need the room.
 const short = (time: string, lang: Lang) => (time.includes(` ${T[lang].h} `) ? time.replace(` ${T[lang].min}`, '') : time);
 
-function cellAt(known: Known, mode: Mode, area: string, lang: Lang, now: number): Cell {
+function cellAt(known: Known, mode: Mode, area: string, lang: Lang, now: number, bridge?: string): Cell {
   const t = T[lang];
   const origin = ORIGINS.find((o) => o.id === area) || null;
   const ranked = rank(known.reading, mode, origin as any, known.minutes as any) as Row[];
-  const answer = verdict(ranked) as Verdict;
+  const answer = verdict(ranked, bridge) as Verdict;
   const place = origin ? t.from(origin.name[lang]) : '';
   if (!answer) {
     const seen = known.reading.fetched, old = now - Date.parse(seen) > OLD_AFTER_MIN * MIN;
@@ -64,8 +64,8 @@ function cellAt(known: Known, mode: Mode, area: string, lang: Lang, now: number)
     name, lane: t.mode[mode], area: place, wait, tiny: short(wait, lang),
     under: min <= 2 ? t.lane[mode] : drive ? t.plusDrive(drive) : t.inLine,
     dot: dotFor(min), old, read: old ? t.widgetOld(when) : t.widgetFresh(when), at: when,
-    say: sayAnswer(lang, name, min, drive, [sayRead(lang, seen, age, old)]), url: link(best.id, mode),
-    rows: ranked.slice(1).filter((r) => r.min !== null).slice(0, 2).map((r) => {
+    say: sayAnswer(lang, name, min, drive, [besideMine(answer, lang)?.text, sayRead(lang, seen, age, old)].map((s) => (s && !s.endsWith('.') ? `${s}.` : s || '')), answer.isMine), url: link(best.id, mode),
+    rows: ranked.filter((r) => r.min !== null && r.id !== best.id).slice(0, 2).map((r) => {
       const time: string = dur(origin ? r.total! : r.min!, lang), called = nameOf(r.id, lang);
       return { id: r.id, name: called, time: short(time, lang), say: `${called}. ${time}`, dot: dotFor(r.min), url: link(r.id, mode) };
     }),
@@ -74,7 +74,7 @@ function cellAt(known: Known, mode: Mode, area: string, lang: Lang, now: number)
 
 export function propsAt(known: Known, choice: Choice, now: number): WidgetProps {
   const cells: Record<string, Cell> = {};
-  for (const mode of MODES as Mode[]) for (const area of AREAS) cells[`${mode}.${area}`] = cellAt(known, mode, area, choice.lang, now);
+  for (const mode of MODES as Mode[]) for (const area of AREAS) cells[`${mode}.${area}`] = cellAt(known, mode, area, choice.lang, now, choice.bridge);
   const sky = readableSky(new Date(now));
   return { choice: { lane: choice.mode, area: choice.area || NO_AREA }, cells, sky: sky.sky.map(hex), old: T[choice.lang].widgetOldShort };
 }

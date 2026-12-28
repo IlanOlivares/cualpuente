@@ -5,6 +5,7 @@ app or server. App changes reach phones with the next build or app update.
 
 ## 2026-12-28
 
+- **Site, app:** You can keep one bridge as yours. It opens first, on the widgets too, with one line when another saves 30 minutes or more, or when yours has no open lane.
 - **Site, app, server:** "See the line live" now opens that bridge's own live video, and Puente Libre has one too.
 
 ## 2026-12-27

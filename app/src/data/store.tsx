@@ -111,7 +111,7 @@ function useStoreValue() {
     const live = kind === 'live';
     return {
       prefs, change, setGeo, refresh, data, kind, recent, notices, lang, t, mode, origin, ranked, now,
-      answer: (data ? verdict(ranked) : null) as Verdict,
+      answer: (data ? verdict(ranked, prefs.bridge) : null) as Verdict,
       originName: mine ? t.fromGeo : named ? t.from(named.name[lang]) : t.fromAny,
       // The trend, the sighting time and the usual day only make sense beside a live reading.
       changeOf: (row: Row): number | null => (live ? hourChange(recent as any, row.id, mode, row.at, row.min) : null),

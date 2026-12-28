@@ -96,6 +96,8 @@ Do not reopen these without being asked.
 - CBP updates about once an hour. Never imply the times are fresher than that.
 - No accounts, ads or tracking in the app. Location stays on the phone.
 - Spanish first, English second.
+- Someone can keep one bridge as theirs, free. We name another only when it saves
+  30 minutes or more, because we don't know the drive on the El Paso side.
 
 **Brand**
 - The name is `cuálpuente`: one word, lowercase, with the accent.

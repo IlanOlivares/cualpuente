@@ -48,6 +48,7 @@ const state = {
   // question being changed.
   ask: (saved.asked || params.has('mode')) ? null : 'mode',
   onboarding: !(saved.asked || params.has('mode')),
+  bridge: BRIDGES.some((b) => b.id === saved.bridge) ? saved.bridge : null, // the one they keep, if any
   selected: null, // the bridge whose details show below; the best one unless tapped
   geo: null,
   geoFailed: false,
@@ -63,6 +64,7 @@ function save() {
   try {
     localStorage.setItem('cp:prefs', JSON.stringify({
       lang: state.lang, mode: state.mode, origin: state.origin, asked: !state.onboarding,
+      bridge: state.bridge || undefined,
     }));
   } catch { /* private mode: nothing to remember */ }
 }
@@ -173,7 +175,7 @@ function paintSky() {
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const MOVING = '.ask:not([hidden]) :is(.step, h1, .sub, .primary-button, .label, .option, .link, .hint), '
-  + '.home:not([hidden]) :is(.choice, .lead, .bridge, .wait, .trend, .fresh, .cue)';
+  + '.home:not([hidden]) :is(.choice, .lead, .bridge, .wait, .trend, .fresh, .note, .cue)';
 let moving = false;
 let arrived = false;
 let settle;
@@ -331,6 +333,15 @@ function renderAsk(t) {
   if (!first) body.append(button('link', null, () => go(() => { state.ask = null; render(); }), t.cancel));
 }
 
+// Open one bridge's details, further down the page.
+function showDetail(id) {
+  state.selected = id;
+  render();
+  const shown = $('detail');
+  shown.classList.remove('swap'); void shown.offsetWidth; shown.classList.add('swap');
+  shown.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+}
+
 function render() {
   paint();
   // The first time there is something to show, bring it in.
@@ -356,7 +367,7 @@ function paint() {
 
   const origin = currentOrigin();
   const ranked = state.data ? rank(state.data, state.mode, origin, state.drive) : [];
-  const v = state.data ? verdict(ranked) : null;
+  const v = state.data ? verdict(ranked, state.bridge) : null;
   const byId = Object.fromEntries(ranked.map((r) => [r.id, r]));
   const shownId = byId[state.selected] ? state.selected : v ? v.best.id : null;
 
@@ -389,7 +400,7 @@ function paint() {
     wait.textContent = t.noneWait(t.lane[state.mode]);
   } else {
     const best = v.best;
-    lead.textContent = t.lead;
+    lead.textContent = v.isMine ? t.mineLead : t.lead;
     setName(bridgeById[best.id].name[state.lang]);
 
     // The number, a dot for how long that is, and an arrow if it is moving.
@@ -420,6 +431,14 @@ function paint() {
       if (old) fresh.classList.add('is-old');
     }
   }
+  // Beside the bridge someone keeps: a much faster one, or why theirs is not shown.
+  const other = v && (v.faster || v.shut);
+  $('note').hidden = !other;
+  if (other) {
+    const name = bridgeById[other.id].name[state.lang];
+    $('note').textContent = v.faster ? t.mineFaster(name, v.saves) : t.mineShut(name, other.state);
+    $('note').onclick = () => showDetail(other.id);
+  }
   $('see-others').replaceChildren(el('span', '', t.seeOthers), chevron('M3 5 L7 9 L11 5'));
   $('see-others').hidden = !v || ranked.length < 2;
 
@@ -436,13 +455,7 @@ function paint() {
     const toll = tollFor(r.id, state.mode);
     if (open && toll !== null) label.append(el('span', 'sub', t.tollShort(toll)));
     const total = el('span', 'total', open ? dur(origin ? r.total : r.min) : t.state[r.state] || t.state.pending);
-    return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => {
-      state.selected = r.id;
-      render();
-      const shown = $('detail');
-      shown.classList.remove('swap'); void shown.offsetWidth; shown.classList.add('swap');
-      $('detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    }, dot, label, total, chevron('M5 3 L9 7 L5 11'));
+    return button('row' + (open ? '' : ' is-off'), r.id === state.selected, () => showDetail(r.id), dot, label, total, chevron('M5 3 L9 7 L5 11'));
   }));
 
   // Details for the chosen bridge
@@ -480,6 +493,14 @@ function paint() {
     cams.hidden = !CAMERAS.includes(shownId);
     cams.textContent = t.cams;
     if (WORKER) cams.href = `${WORKER}/camera/${shownId}`;
+    const kept = state.bridge === shownId;
+    $('mine').textContent = kept ? t.mineUnset : t.mineSet;
+    $('mine').onclick = () => {
+      state.bridge = kept ? null : shownId;
+      state.selected = shownId; // stay on this bridge's details
+      save();
+      render();
+    };
     const notice = $('notice');
     notice.hidden = !raw.notice;
     const spanish = state.lang === 'es' && state.notices[shownId] && state.notices[shownId].en === raw.notice ? state.notices[shownId].es : '';

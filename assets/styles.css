@@ -181,6 +181,8 @@ p { margin: 0; }
 .fresh { margin-top: 1.6rem; max-width: 16rem; font-size: 0.8125rem; color: var(--soft); text-wrap: balance; }
 .fresh.is-old { color: var(--ink); font-weight: 600; }
 .wait:empty, .trend:empty, .fresh:empty { display: none; }
+.note { margin-top: 0.75rem; }
+.note[hidden] { display: none; }
 
 /* Your two choices, quiet, above the answer. */
 .choices { margin-top: 1.1rem; display: flex; justify-content: center; gap: 1.75rem; }
@@ -281,6 +283,8 @@ p { margin: 0; }
 
 .cams { display: inline-flex; align-items: center; margin-top: 0.75rem; }
 .cams[hidden] { display: none; }
+.mine { display: block; }
+.cams:not([hidden]) + .mine { margin-top: 0; }
 
 .about h2 { color: var(--ink); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
 .about > p { margin: 0.6rem 0 1rem; font-size: 0.9375rem; line-height: 1.55; color: var(--soft); }
@@ -314,7 +318,7 @@ p { margin: 0; }
 .leaving .ask, .leaving .home, .leaving .more { opacity: 0; transform: translateY(-0.4rem); transition: opacity 0.16s ease, transform 0.16s ease; }
 
 /* Until the first reading is in, only a quiet line shows, and only if it is slow. */
-.home:not(.ready) :is(.choices, .bridge, .wait, .trend, .fresh, .cue) { visibility: hidden; }
+.home:not(.ready) :is(.choices, .bridge, .wait, .trend, .fresh, .note, .cue) { visibility: hidden; }
 .home:not(.ready) .lead { animation: appear 0.4s ease 0.5s both; }
 
 #detail.swap > * { animation: appear 0.4s ease both; }

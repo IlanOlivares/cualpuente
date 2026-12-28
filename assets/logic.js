@@ -102,12 +102,26 @@ export function rank(data, mode, origin, measured) {
   });
 }
 
-export function verdict(ranked) {
+// Someone who keeps one bridge hears about another only when it saves this much:
+// we count the drive to the bridge, not the one after it.
+export const MUCH_FASTER_MIN = 30;
+
+// The bridge to show, `best`: the top one, or the person's own (`mineId`) while
+// its lane is open. Beside their own, `faster` is a bridge that saves a lot and
+// `saves` how much; `shut` is their own when its lane is not open.
+export function verdict(ranked, mineId) {
   const open = ranked.filter((r) => r.total !== null);
   if (!open.length) return null;
-  const best = open[0];
-  const next = open[1] || null;
-  return { best, next, diff: next ? next.total - best.total : null };
+  const mine = open.find((r) => r.id === mineId);
+  const best = mine || open[0];
+  const next = open.find((r) => r !== best) || null;
+  const saves = best.total - open[0].total;
+  const faster = saves >= MUCH_FASTER_MIN ? open[0] : null;
+  return {
+    best, next, diff: next ? next.total - best.total : null,
+    isMine: Boolean(mine), faster, saves: faster ? saves : 0,
+    shut: mine ? null : ranked.find((r) => r.id === mineId) || null,
+  };
 }
 
 // How the wait reads at a glance.

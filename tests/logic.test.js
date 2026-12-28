@@ -83,3 +83,25 @@ describe('parseUpdateTime', () => {
     for (const bad of ['', null, 'soon', 'At 2:00 pm XYZ']) expect(parseUpdateTime(bad, '12/26/2026', late)).toBeNull();
   });
 });
+
+describe('the bridge someone keeps', () => {
+  const row = (id, total) => ({ id, state: total === null ? 'closed' : 'open', min: total, total });
+  const ranked = [row('pdn', 30), row('bota', 45), row('zaragoza', 60), row('stanton', null)];
+
+  test('nobody keeps one: the top bridge, and nothing beside it', () => {
+    for (const none of [undefined, null, 'gone']) {
+      expect(verdict(ranked, none)).toEqual({ best: ranked[0], next: ranked[1], diff: 15, isMine: false, faster: null, saves: 0, shut: null });
+    }
+  });
+
+  test('theirs is shown, and a faster one is named only from 30 minutes', () => {
+    expect(verdict(ranked, 'zaragoza')).toMatchObject({ best: ranked[2], next: ranked[0], isMine: true, faster: ranked[0], saves: 30, shut: null });
+    expect(verdict(ranked, 'bota')).toMatchObject({ best: ranked[1], isMine: true, faster: null, saves: 0 });
+    expect(verdict(ranked, 'pdn')).toMatchObject({ best: ranked[0], next: ranked[1], isMine: true, faster: null });
+  });
+
+  test('theirs has no open lane: the top bridge, and which one is shut', () => {
+    expect(verdict(ranked, 'stanton')).toMatchObject({ best: ranked[0], isMine: false, faster: null, shut: ranked[3] });
+    expect(verdict([ranked[3]], 'stanton')).toBeNull();
+  });
+});

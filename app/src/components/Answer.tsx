@@ -1,10 +1,11 @@
 import { View, useWindowDimensions } from 'react-native';
 import { BRIDGES, statusFor, waitWords, type Status } from '../shared';
-import { sayAnswer } from '../say';
+import { besideMine, sayAnswer } from '../say';
 import { useStore } from '../data/store';
 import { BridgeName } from './BridgeName';
 import { Dot } from './Dot';
 import { Icon } from './Icon';
+import { Link } from './Link';
 import { Arrive } from './Motion';
 import { Tap } from './Tap';
 import { Words, useVoice } from './Words';
@@ -40,11 +41,13 @@ export function Answer({ onOpen }: { onOpen: (id: string) => void }) {
   const say = sayAnswer(lang, name, min, drive, [
     moving ? `${t.trendShort(moved)}.` : '',
     fresh ? (fresh.old ? fresh.text : t.sayFresh(fresh.time)) : '',
-  ]);
+  ], answer.isMine);
+  const beside = besideMine(answer, lang);
 
   return (
+    <View>
     <Tap onPress={() => onOpen(best.id)} accessibilityLabel={say} style={{ alignItems: 'center' }}>
-      <Arrive order={2}><Words soft size={16} weight={500} style={center}>{t.lead}</Words></Arrive>
+      <Arrive order={2}><Words soft size={16} weight={500} style={center}>{answer.isMine ? t.mineLead : t.lead}</Words></Arrive>
       <BridgeName name={name} />
       <Arrive order={4} style={{ marginTop: 26, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 13 }}>
         <Dot status={statusFor(min) as Status} size={13.6} halo />
@@ -56,5 +59,7 @@ export function Answer({ onOpen }: { onOpen: (id: string) => void }) {
         <Arrive order={6}><Words soft={!fresh.old} weight={fresh.old ? 600 : 400} size={13} style={[center, { marginTop: 24, maxWidth: 256 * fontScale }]}>{fresh.text}</Words></Arrive>
       ) : null}
     </Tap>
+    {beside ? <Arrive order={7}><Link text={beside.text} onPress={() => onOpen(beside.id)} style={{ alignSelf: 'center' }} /></Arrive> : null}
+    </View>
   );
 }

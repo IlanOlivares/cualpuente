@@ -17,4 +17,4 @@ export type Row = {
   id: string; order: number; state: LaneState; min: number | null; lanesOpen: number | null;
   at: string | null; drive: number; total: number | null; score: number | null;
 };
-export type Verdict = { best: Row; next: Row | null; diff: number | null } | null;
+export type Verdict = { best: Row; next: Row | null; diff: number | null; isMine: boolean; faster: Row | null; saves: number; shut: Row | null } | null;
