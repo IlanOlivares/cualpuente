@@ -95,6 +95,11 @@ function local(ms) {
 
 const median = (list) => { const a = [...list].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); };
 
+// The lanes that had a wait; the empty ones, most of them, are not worth keeping.
+const openOnly = (b) => Object.fromEntries(Object.entries(b)
+  .map(([id, lanes]) => [id, Object.fromEntries(Object.entries(lanes).filter(([, min]) => min !== null))])
+  .filter(([, lanes]) => Object.keys(lanes).length));
+
 // What was showing at half past each hour: [{ ms, kind, hour, date, b }].
 function hoursFrom(entries, now) {
   const list = entries.filter((e) => e && e.t && e.b).map((e) => ({ ms: new Date(e.t).getTime(), b: e.b })).sort((a, b) => a.ms - b.ms);
@@ -105,7 +110,7 @@ function hoursFrom(entries, now) {
   for (let at = first; at <= Math.min(now, list[list.length - 1].ms + 3600000); at += 3600000) {
     while (i + 1 < list.length && list[i + 1].ms <= at) i += 1;
     if (list[i].ms > at || at - list[i].ms > 3 * 3600000) continue; // a gap in the record
-    hours.push({ ms: at, ...local(at), b: list[i].b });
+    hours.push({ ms: at, ...local(at), b: openOnly(list[i].b) });
   }
   return hours;
 }
@@ -119,7 +124,6 @@ function usualFrom(hours, now) {
     dates[kind].add(date);
     for (const [id, lanes] of Object.entries(b)) {
       for (const [mode, min] of Object.entries(lanes)) {
-        if (min === null) continue;
         (((kinds[kind][id] ||= {})[mode] ||= Array.from({ length: 24 }, () => []))[hour]).push(min);
       }
     }
