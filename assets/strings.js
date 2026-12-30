@@ -42,6 +42,7 @@ export const T = {
     noOrigin: 'Sin punto de partida',
     privacy: 'Tu ubicación se queda en tu teléfono. No la guardamos.',
     cancel: 'Cancelar',
+    inApp: 'Avísame cuando baje, en la app',
     cams: 'Ver la fila en vivo',
     // The bridge someone keeps.
     mineLead: 'Tu puente',
@@ -178,6 +179,7 @@ export const T = {
     noOrigin: 'No starting point',
     privacy: "Your location stays on your phone. We don't store it.",
     cancel: 'Cancel',
+    inApp: 'Tell me when it drops, in the app',
     cams: 'See the line live',
     mineLead: 'Your bridge',
     mineSet: 'This is my bridge',

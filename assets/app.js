@@ -530,6 +530,9 @@ function paint() {
       toll !== null ? fact(t.factToll, toll ? t.tollPesos(toll) : t.tollFree) : null,
       raw.hours ? fact(t.factHours, hoursText(raw.hours)) : null,
     ].filter(Boolean));
+    // Alerts are only in the app, so say so where the app offers them.
+    $('in-app').hidden = !/iphone|ipod/i.test(navigator.userAgent);
+    $('in-app').textContent = t.inApp;
     const cams = $('cams');
     cams.hidden = !CAMERAS.includes(shownId);
     cams.textContent = t.cams;

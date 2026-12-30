@@ -285,7 +285,9 @@ p { margin: 0; }
 .actions .hint { flex-basis: 100%; margin-top: 0; }
 
 .cams { display: inline-flex; align-items: center; margin-top: 0.75rem; }
-.cams[hidden] { display: none; }
+.cams[hidden], .in-app[hidden] { display: none; }
+.in-app { display: flex; align-items: center; width: fit-content; margin-top: 0.75rem; }
+.in-app:not([hidden]) ~ :is(.cams, .mine) { margin-top: 0; }
 .mine { display: block; }
 .cams:not([hidden]) + .mine { margin-top: 0; }
 
