@@ -1,6 +1,7 @@
 // What the readings mean beyond the ranking: the trend, when a reading was
 // first seen, the usual day, and the shape of the chart. No DOM.
 
+import { hasLane } from './normalize.js';
 import { TZ } from './strings.js';
 
 // A reading older than this is stale, and says so.
@@ -16,7 +17,7 @@ const dayKey = (iso) => dayFormat.format(new Date(iso));
 // A bridge's wait in one past reading, for one lane.
 export function pastWait(entry, id, mode) {
   const b = entry && entry.b && entry.b[id];
-  if (!b) return null;
+  if (!b || !hasLane(id, mode)) return null;
   if (mode === 'walk') return b.walk ?? b.walkReady ?? null;
   return b[mode] ?? null;
 }
@@ -53,7 +54,7 @@ export function hold(data, recent, now = Date.now()) {
   const bridges = { ...data.bridges };
   for (const [id, bridge] of Object.entries(data.bridges)) {
     if (!Object.values(bridge.lanes).some((l) => l.state === 'pending')) continue;
-    const of = (r) => (r.b && r.b[id]) || {};
+    const of = (r) => Object.fromEntries(Object.entries((r.b && r.b[id]) || {}).filter(([k]) => hasLane(id, k)));
     let i = recent.length - 1;
     while (i >= 0 && !Object.values(of(recent[i])).some((v) => v !== null)) i -= 1;
     if (i < 0) continue;

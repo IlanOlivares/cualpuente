@@ -1,5 +1,5 @@
 import { BRIDGES, ORIGINS, MODES, rank, verdict, laneFor, statusFor, tollFor } from './logic.js';
-import { SOURCE, normalize } from './normalize.js';
+import { SOURCE, normalize, onlyRealLanes } from './normalize.js';
 import * as words from './strings.js';
 import * as derive from './derive.js';
 import { skyAt } from './sky.js';
@@ -110,7 +110,7 @@ async function load() {
     if (state.kind === 'live' || state.kind === 'cached') return render();
     try {
       const last = JSON.parse(localStorage.getItem('cp:last'));
-      if (last && last.bridges) { state.data = last; state.kind = 'cached'; return render(); }
+      if (last && last.bridges) { state.data = onlyRealLanes(last); state.kind = 'cached'; return render(); }
     } catch { /* nothing cached */ }
   }
   try {

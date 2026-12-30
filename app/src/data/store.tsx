@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { Voice } from '../components/Words';
 import { nearestArea } from '../widgets/answers';
 import { showOnWidgets } from '../widgets/show';
-import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hasGaps, hold, hourChange, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
+import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hasGaps, hold, hourChange, onlyRealLanes, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
 import { getDrive, getNotices, getReading, getRecent, getTypical, minutesNow, type Drive, type Notices, type Recent, type Typical } from './api';
 import { locate, mayLocate, type Place } from './location';
 import { firstPrefs, langOf, type Prefs } from './prefs';
@@ -49,7 +49,7 @@ function useStoreValue() {
       const last = read<Reading>('last');
       if (!last?.bridges) return;
       showing.current = true;
-      setData(last); setKind('cached');
+      setData(onlyRealLanes(last) as Reading); setKind('cached');
     };
     const patience = setTimeout(showSaved, PATIENCE_MS);
     try {

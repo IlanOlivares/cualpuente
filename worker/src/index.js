@@ -17,7 +17,7 @@
 //
 // Readings live in one KV namespace bound as DATA. See worker/README.md to deploy.
 
-import { SOURCE, normalize, historyLine, stamps } from '../../assets/normalize.js';
+import { SOURCE, hasLane, normalize, historyLine, stamps } from '../../assets/normalize.js';
 import { BRIDGES, ORIGINS } from '../../assets/logic.js';
 import { alertsApi, checkAlerts, checkReceipts } from './alerts.js';
 import { camera } from './cameras.js';
@@ -127,6 +127,7 @@ function usualFrom(hours, now) {
     dates[kind].add(date);
     for (const [id, lanes] of Object.entries(b)) {
       for (const [mode, min] of Object.entries(lanes)) {
+        if (!hasLane(id, mode)) continue; // saved before we knew better
         (((kinds[kind][id] ||= {})[mode] ||= Array.from({ length: 24 }, () => []))[hour]).push(min);
       }
     }

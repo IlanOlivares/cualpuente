@@ -97,6 +97,8 @@ Do not reopen these without being asked.
 - CBP updates about once an hour. Never imply the times are fresher than that.
 - When CBP blanks a bridge, its last numbers stay for up to 90 minutes, always with
   their own time. Alerts never fire on them.
+- Stanton northbound is SENTRI only, whatever CBP's feed says. A number CBP puts in
+  another lane there never counts, not even as SENTRI's.
 - No accounts, ads or tracking in the app. Location stays on the phone.
 - Spanish first, English second.
 - Someone can keep one bridge as theirs, free. We name another only when it saves

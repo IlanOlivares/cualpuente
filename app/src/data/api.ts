@@ -1,4 +1,4 @@
-import { SOURCE, normalize, type Reading } from '../shared';
+import { SOURCE, normalize, onlyRealLanes, type Reading } from '../shared';
 
 export const WORKER = 'https://cualpuente.proud-base-a9ba.workers.dev';
 
@@ -27,7 +27,7 @@ async function fromCBP(): Promise<Reading> {
 export const getReading = (): Promise<Reading> => fromCBP().catch(async () => {
   const latest = await getJSON(`${WORKER}/latest.json`);
   if (!latest || !latest.bridges) throw new Error('no reading');
-  return latest;
+  return onlyRealLanes(latest) as Reading;
 });
 
 const optional = <T,>(file: string, ok: (d: any) => boolean): Promise<T | null> => getJSON(`${WORKER}/${file}.json`).then((d) => (ok(d) ? d : null)).catch(() => null);

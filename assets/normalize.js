@@ -57,13 +57,24 @@ function lane(raw, date, fetched, shut) {
   };
 }
 
-// Cars go north at Stanton with SENTRI only. CBP sometimes files its reading
-// under the general lane by mistake (29 Dec 2026), so no other car lane counts
-// there. Nor do we guess that the number was SENTRI's: that lane has no reading.
+// Stanton is SENTRI only going north. CBP sometimes files its reading under the
+// general lane by mistake (29 Dec 2026), so no other lane counts there.
 const SENTRI_ONLY = ['stanton'];
-function sentriOnly(lanes) {
-  const misfiled = lanes.sentri.state !== 'open' && [lanes.car, lanes.ready].some((l) => l.state === 'open');
-  return { ...lanes, car: { state: 'na' }, ready: { state: 'na' }, sentri: misfiled ? { state: 'pending' } : lanes.sentri };
+export const hasLane = (id, lane) => lane === 'sentri' || !SENTRI_ONLY.includes(id);
+
+// A reading without the lanes that do not exist; also for readings saved by an
+// older version. We do not guess that a misfiled number was SENTRI's: that lane
+// has no reading.
+export function onlyRealLanes(reading) {
+  const bridges = { ...reading.bridges };
+  for (const id of SENTRI_ONLY) {
+    if (!bridges[id]) continue;
+    const { lanes } = bridges[id], sentri = lanes.sentri || { state: 'na' };
+    const misfiled = sentri.state !== 'open' && Object.entries(lanes).some(([k, l]) => !hasLane(id, k) && l.state === 'open');
+    bridges[id] = { ...bridges[id], lanes: Object.fromEntries(Object.keys(lanes)
+      .map((k) => [k, hasLane(id, k) ? (misfiled ? { state: 'pending' } : sentri) : { state: 'na' }])) };
+  }
+  return { ...reading, bridges };
 }
 
 export function normalize(ports, fetched = new Date().toISOString()) {
@@ -86,10 +97,10 @@ export function normalize(ports, fetched = new Date().toISOString()) {
       status: p.port_status || '',
       hours: p.hours || '',
       notice: String(p.construction_notice || '').replace(/\s+/g, ' ').trim(),
-      lanes: SENTRI_ONLY.includes(id) ? sentriOnly(lanes) : lanes,
+      lanes,
     };
   }
-  return { fetched, source: SOURCE, bridges };
+  return onlyRealLanes({ fetched, source: SOURCE, bridges });
 }
 
 // CBP's newest stamp on each bridge: { id: iso }.

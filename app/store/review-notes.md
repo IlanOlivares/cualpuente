@@ -24,7 +24,7 @@ If the latest reading is more than 90 minutes old, the alert waits for the next 
 PERMISSIONS
 Location (while in use, optional) is used only on the device to estimate the drive to each bridge. It is not stored or sent.
 Background processing only refreshes the widgets, every 15 minutes at most.
-The widget library declares support for Live Activities. Version 1.0 does not use them.
+The widget library declares support for Live Activities. This version does not use them.
 
 SOURCE AND INDEPENDENCE
 Wait times come from U.S. Customs and Border Protection's public feed: https://bwt.cbp.gov/api/waittimes

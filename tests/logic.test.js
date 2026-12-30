@@ -112,7 +112,7 @@ test('Stanton is SENTRI only, even when CBP files its reading under the general 
   Object.assign(cars.standard_lanes, { operational_status: 'delay', delay_minutes: '3', lanes_open: '3', update_time: 'At 2:00 pm MST' });
   Object.assign(cars.NEXUS_SENTRI_lanes, { operational_status: 'Lanes Closed', delay_minutes: '', lanes_open: '', update_time: '' });
   const now = normalize(ports, '2026-12-26T21:54:48.000Z');
-  expect(now.bridges.stanton.lanes).toMatchObject({ car: { state: 'na' }, ready: { state: 'na' }, sentri: { state: 'pending' } });
+  expect(now.bridges.stanton.lanes).toMatchObject({ car: { state: 'na' }, ready: { state: 'na' }, sentri: { state: 'pending' }, walk: { state: 'na' }, walkReady: { state: 'na' } });
   for (const mode of ['car', 'ready']) {
     for (const origin of [null, ...ORIGINS]) expect(verdict(rank(now, mode, origin)).best.id).not.toBe('stanton');
   }
