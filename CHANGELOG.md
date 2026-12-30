@@ -5,6 +5,7 @@ app or server. App changes reach phones with the next build or app update.
 
 ## 2026-12-29
 
+- **App (after 1.0.1):** The app reads our server first, and CBP only when the server is slow, silent or has stopped. A correction on the server then reaches phones without an update.
 - **Server:** `/now.json` gives the reading, the history and the drive times in one answer, with when CBP was last checked. The app will use it after 1.0.1.
 - **Site, app, server:** Stanton is SENTRI only going north, so its general and Ready lanes never count, even when CBP files its reading there by mistake. The app needs a new build for this.
 - **Site, app, server:** The wrong Stanton readings already saved never count in the usual day, the charts or a saved reading.

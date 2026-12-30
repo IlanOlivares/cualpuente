@@ -4,7 +4,7 @@ import { Voice } from '../components/Words';
 import { nearestArea } from '../widgets/answers';
 import { showOnWidgets } from '../widgets/show';
 import { MODES, ORIGINS, OLD_AFTER_MIN, T, ageText, clock, hasGaps, hold, hourChange, onlyRealLanes, rank, seenAt, usual, verdict, type Lang, type Mode, type Reading, type Row, type Verdict } from '../shared';
-import { getDrive, getNotices, getReading, getRecent, getTypical, minutesNow, type Drive, type Notices, type Recent, type Typical } from './api';
+import { getNotices, getNow, getTypical, minutesNow, type Drive, type Notices, type Recent, type Typical } from './api';
 import { locate, mayLocate, type Place } from './location';
 import { firstPrefs, langOf, type Prefs } from './prefs';
 import { read, write } from './storage';
@@ -13,6 +13,8 @@ type Kind = 'live' | 'cached' | 'failed' | null;
 
 const REFRESH_MS = 5 * 60000;
 const RETRY_MS = 60000; // the offline screen promises another try in a minute
+const GAPS_MS = 2500;
+const EXTRAS_MS = 30 * 60000; // the usual day and the notices change slowly
 const PATIENCE_MS = 3000; // how long to look for a new reading before showing the saved one
 
 function useStoreValue() {
@@ -26,6 +28,7 @@ function useStoreValue() {
   const [geo, setGeo] = useState<Place | null>(null);
   const [now, setNow] = useState(Date.now);
   const lastLoad = useRef(0);
+  const lastExtras = useRef(0);
   const showing = useRef(false); // some reading is on screen, new or saved
   const wanted = useRef(prefs.origin);
   wanted.current = prefs.origin;
@@ -39,10 +42,13 @@ function useStoreValue() {
   const refresh = useCallback(async () => {
     lastLoad.current = Date.now();
     // Extras arrive whenever they do; none of them holds up the answer.
-    const history = getRecent().then((d) => { if (d) setRecent(d); });
-    getTypical().then((d) => d && setTypical(d));
-    getDrive().then((d) => d && setDrive(d));
-    getNotices().then((d) => d && setNotices(d));
+    if (Date.now() - lastExtras.current > EXTRAS_MS) {
+      Promise.all([getTypical(), getNotices()]).then(([usualDay, translated]) => {
+        if (usualDay) setTypical(usualDay);
+        if (translated) setNotices(translated);
+        if (usualDay && translated) lastExtras.current = Date.now();
+      });
+    }
 
     const showSaved = () => {
       if (showing.current) return;
@@ -53,9 +59,15 @@ function useStoreValue() {
     };
     const patience = setTimeout(showSaved, PATIENCE_MS);
     try {
-      const latest = await getReading();
-      // CBP left gaps that the history may fill: give it a moment.
-      if (hasGaps(latest)) await Promise.race([history, new Promise((r) => setTimeout(r, 2500))]);
+      const { reading: latest, rest } = await getNow();
+      const history = rest.then((d) => {
+        if (!d) return;
+        if (d.recent.length) setRecent(d.recent);
+        if (d.drive) setDrive(d.drive);
+      });
+      // CBP left gaps that the history may fill: give it a moment, counted from the start.
+      const left = GAPS_MS - (Date.now() - lastLoad.current);
+      if (hasGaps(latest) && left > 0) await Promise.race([history, new Promise((r) => setTimeout(r, left))]);
       showing.current = true;
       setData(latest); setKind('live'); write('last', latest);
     } catch {
