@@ -63,7 +63,7 @@ People do not all update, so every released version must keep working. Add to th
 server's responses; never rename, remove or change the meaning of what an older
 version reads. That covers:
 
-- `/latest.json`, `/recent.json`, `/drive.json`, `/typical.json` and
+- `/now.json`, `/latest.json`, `/recent.json`, `/drive.json`, `/typical.json` and
   `/notices.json`: their addresses, fields and time formats
 - `/camera/{bridge}`: its address, and that it forwards to a page that opens
 - `/alerts`: its methods, fields, error answers and `Authorization` header

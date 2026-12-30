@@ -5,7 +5,9 @@
 // key is set, it also measures the real drive from each part of Juárez to each
 // bridge, with live traffic.
 //
-// It answers five addresses, all readable from the site:
+// It answers six addresses, all readable from the site:
+//   /now.json      the newest reading, the history and the drive in one answer,
+//                  { checked, latest, recent, drive }: the app reads this first
 //   /latest.json   the newest reading
 //   /recent.json   the last 60 distinct readings
 //   /drive.json    drive minutes, { at, minutes: { originId: { bridgeId: min } } }
@@ -41,11 +43,13 @@ async function collect(env) {
   const line = historyLine(latest);
   const key = JSON.stringify(line);
   const recent = JSON.parse(await env.DATA.get('recent') || '[]');
-  const alerts = () => checkAlerts(env, latest, recent).catch((e) => `alerts failed: ${e.message}`);
-  if (!line.at || key === await env.DATA.get('last')) return `no change, ${await alerts()}`;
-
+  const fresh = line.at && key !== await env.DATA.get('last');
   // t: when we saw it; CBP's own stamp is always on the hour. s: its stamp for each bridge.
-  recent.push({ t: latest.fetched, ...line, s: stamps(latest) });
+  if (fresh) recent.push({ t: latest.fetched, ...line, s: stamps(latest) });
+  const now = saveNow(env, latest, recent.slice(-KEEP), fresh).then(() => '', (e) => `, now not saved: ${e.message}`);
+  const alerts = () => checkAlerts(env, latest, recent).catch((e) => `alerts failed: ${e.message}`);
+  if (!fresh) return `no change, ${await alerts()}${await now}`;
+
   const day = latest.fetched.slice(0, 10);
   const today = JSON.parse(await env.DATA.get(`day:${day}`) || '[]');
   today.push({ t: latest.fetched, ...line });
@@ -56,7 +60,19 @@ async function collect(env) {
     env.DATA.put(`day:${day}`, JSON.stringify(today)),
     env.DATA.put('last', key),
   ]).then(() => '', (e) => `, not saved: ${e.message}`);
-  return `new reading from ${line.at}, ${await alerts()}${await saved}`;
+  return `new reading from ${line.at}, ${await alerts()}${await saved}${await now}`;
+}
+
+// Everything the app needs, under one key, so opening it costs one request.
+// `checked` is when CBP last answered us: with it, the app can tell a quiet hour
+// from a server that stopped. It is written at least every ten minutes, not on
+// every run, to leave room in KV's 1,000 free writes a day.
+const CHECKED_EVERY = 9 * 60000;
+async function saveNow(env, latest, recent, fresh) {
+  const [before, drive] = (await Promise.all([env.DATA.get('now'), env.DATA.get('drive')])).map((v) => JSON.parse(v || 'null'));
+  const same = !fresh && before && JSON.stringify(before.latest.bridges) === JSON.stringify(latest.bridges);
+  if (same && Date.parse(latest.fetched) - Date.parse(before.checked) < CHECKED_EVERY) return;
+  await env.DATA.put('now', JSON.stringify({ checked: latest.fetched, latest, recent, drive }));
 }
 
 // CBP writes its notices in English. Keep a Spanish version of each, written by
@@ -184,7 +200,7 @@ async function drive(env) {
   return 'drive times updated';
 }
 
-const FILES = { '/latest.json': 'latest', '/recent.json': 'recent', '/drive.json': 'drive', '/typical.json': 'typical', '/notices.json': 'notices' };
+const FILES = { '/now.json': 'now', '/latest.json': 'latest', '/recent.json': 'recent', '/drive.json': 'drive', '/typical.json': 'typical', '/notices.json': 'notices' };
 
 // One entry for each timer in wrangler.toml.
 const EVERY_5 = '*/5 * * * *';

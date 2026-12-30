@@ -57,3 +57,50 @@ test('each timer does its own work and one failing job does not stop another', a
   await worker.scheduled({ cron: '10 * * * *' }, { DATA: store(kv) });
   expect(kv.typical).toBeDefined();
 }, 20000);
+
+describe('the one answer for the app', () => {
+  const run = async (kv, at, feed = fixture) => {
+    jest.useFakeTimers({ now: Date.parse(at), doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+    global.fetch = jest.fn(async () => Response.json(feed));
+    await worker.scheduled({ cron: '*/5 * * * *' }, { DATA: store(kv) });
+    return kv.now && JSON.parse(kv.now);
+  };
+
+  test('holds the same reading and history as the separate files, and the drive', async () => {
+    const drive = { at: '2026-12-26T21:50:00.000Z', minutes: { centro: { pdn: 8 } } };
+    const kv = { drive: JSON.stringify(drive) };
+    const now = await run(kv, '2026-12-26T21:55:00.000Z');
+    expect(now).toEqual({ checked: '2026-12-26T21:55:00.000Z', latest: JSON.parse(kv.latest), recent: JSON.parse(kv.recent), drive });
+    const res = await worker.fetch(new Request('https://x.test/now.json'), { DATA: store(kv) });
+    expect(await res.json()).toEqual(now);
+  });
+
+  test('says CBP was checked at least every ten minutes, without a write on every run', async () => {
+    const kv = {};
+    await run(kv, '2026-12-26T21:55:00.000Z');
+    expect((await run(kv, '2026-12-26T22:00:01.000Z')).checked).toBe('2026-12-26T21:55:00.000Z');
+    const later = await run(kv, '2026-12-26T22:05:00.000Z');
+    expect(later.checked).toBe('2026-12-26T22:05:00.000Z');
+    expect(later.recent).toHaveLength(1);
+  });
+
+  test('follows a change that is not in the minutes at once, such as the lanes open', async () => {
+    const kv = {};
+    await run(kv, '2026-12-26T21:55:00.000Z');
+    const feed = structuredClone(fixture);
+    feed.find((p) => p.port_number === '240202').passenger_vehicle_lanes.standard_lanes.lanes_open = '9';
+    expect((await run(kv, '2026-12-26T22:00:00.000Z', feed)).latest.bridges.pdn.lanes.car.open).toBe(9);
+  });
+
+  test('keeps its last time when CBP does not answer, and a refused write stops nothing else', async () => {
+    const kv = {};
+    await run(kv, '2026-12-26T21:55:00.000Z');
+    global.fetch = jest.fn(async () => new Response('', { status: 503 }));
+    await worker.scheduled({ cron: '*/5 * * * *' }, { DATA: store(kv) });
+    expect(JSON.parse(kv.now).checked).toBe('2026-12-26T21:55:00.000Z');
+    const other = {}, { get, put } = store(other);
+    global.fetch = jest.fn(async () => Response.json(fixture));
+    await worker.scheduled({ cron: '*/5 * * * *' }, { DATA: { get, put: async (k, v) => { if (k === 'now') throw new Error('refused'); return put(k, v); } } });
+    expect(Object.keys(other)).toEqual(expect.arrayContaining(['latest', 'recent', 'last']));
+  });
+});

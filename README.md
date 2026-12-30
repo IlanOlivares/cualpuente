@@ -110,5 +110,6 @@ and `#e07a2f` on white.
 ## Tolls, the usual day and notices
 
 - Tolls on the Juárez side are fixed figures in `assets/logic.js` (`TOLLS`), from the rates of 30 Nov 2026. Update them there when the bridge trust changes its rates.
+- The Worker puts the reading, the history and the drive times together in `/now.json`, with `checked`, the last time CBP answered it (at most about ten minutes ago while all is well). The app reads it first.
 - The Worker builds `/typical.json` every hour from the last four weeks of readings: the usual wait per hour for weekdays, Saturdays and Sundays. The page shows it only after three such days exist.
 - The Worker keeps a Spanish version of CBP's notices in `/notices.json`, written by a language model on Cloudflare and marked on the page as automatic.
