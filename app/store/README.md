@@ -6,6 +6,7 @@
 | [screenshots.md](screenshots.md) | Which pictures to take, with captions and alt text |
 | [answers.md](answers.md) | Privacy, data safety, age and other store questions |
 | [review-notes.md](review-notes.md) | What to tell the people who review the app |
+| [release-1.0.1.md](release-1.0.1.md) | What's New, and the request for a fast review, for 1.0.1 |
 | `scripts/build-legal.mjs` | The privacy policy and terms of use, which it writes for the site |
 
 ## Before submitting
