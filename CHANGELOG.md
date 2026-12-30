@@ -3,6 +3,11 @@
 One plain line per finished change, newest first, with what it affects: site,
 app or server. App changes reach phones with the next build or app update.
 
+## 2026-12-30
+
+- **Server:** The free alert can be for any wait from 5 minutes to 3 hours, in steps of 5. The four of version 1.0 keep working.
+- **Server:** `ir.cualpuente.com` answers shared links: the chat shows that bridge and its wait, with the reading's time, and people land on the live answer.
+
 ## 2026-12-29
 
 - **App (after 1.0.1):** The app reads our server first, and CBP only when the server is slow, silent or has stopped. A correction on the server then reaches phones without an update.

@@ -35,6 +35,7 @@ Some pages are written by scripts. Do not edit them by hand:
 | `assets/derive.js` (trend, usual day, chart) | yes | yes | yes |
 | `assets/sky.js` (sky colours) | yes | yes | no |
 | `assets/logo-motion.js` (the logo's opening animation) | yes | yes | no |
+| `assets/share.js` (shared links and their pictures' addresses) | yes | yes | yes |
 
 - Check a change to a shared file on both the site and the app, in Spanish and
   English. If the server uses the file, its tests must pass too.
@@ -71,6 +72,8 @@ version reads. That covers:
   `assets/normalize.js`
 - The link inside a notification, `/bridge/{id}?lane={lane}`
 - The server's own address
+- `ir.cualpuente.com/{bridge}/{lane}/{code}`, also with `/en` in front, and its
+  pictures: a shared link must always open something useful
 
 New fields must be optional: an older app ignores them, and a newer app must
 work without them.
@@ -101,6 +104,8 @@ Do not reopen these without being asked.
   another lane there never counts, not even as SENTRI's.
 - No accounts, ads or tracking in the app. Location stays on the phone.
 - Spanish first, English second.
+- A shared link never holds the wait or where the person starts. The server looks
+  the wait up, and shows none once the link is 90 minutes old.
 - Someone can keep one bridge as theirs, free. We name another only when it saves
   30 minutes or more, because we don't know the drive on the El Paso side.
 
@@ -113,7 +118,8 @@ Do not reopen these without being asked.
 
 **Free and Plus**
 - Free: the answer, the other bridges, bridge details, the widgets, and one alert
-  at a time (15, 30, 45 or 60 minutes, lasting up to 12 hours).
+  at a time (any wait from 5 minutes to 3 hours, in steps of 5, lasting up to 12
+  hours).
 - What is free stays free, and the main screen never asks for payment.
 - Plus is a later paid option that adds more to alerts. The server enforces the
   limits, not the app.

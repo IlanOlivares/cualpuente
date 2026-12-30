@@ -68,10 +68,18 @@ test('an alert is stored for 12 hours, listed for its own phone only, and remove
 
 test.each([
   ['a bridge that does not exist', { bridge: 'moon' }], ['a lane that does not exist', { mode: 'boat' }], ['another language', { lang: 'fr' }],
-  ['20 minutes', { below: 20 }], ['the threshold as text', { below: '30' }], ['no threshold', { below: undefined }], ['a strange replace', { replace: 7 }],
+  ['22 minutes', { below: 22 }], ['no wait at all', { below: 0 }], ['more than 3 hours', { below: 185 }], ['part of a minute', { below: 7.5 }], ['the threshold as text', { below: '30' }], ['no threshold', { below: undefined }], ['a strange replace', { replace: 7 }],
 ])('%s is refused', async (_, wrong) => {
   expect((await call('POST', '/alerts', { body: { ...wish, ...wrong } })).status).toBe(400);
   expect(count()).toBe(0);
+});
+
+test('any wait from 5 minutes to 3 hours works, in steps of 5, the four of version 1.0 included', async () => {
+  for (const below of [5, 15, 20, 30, 45, 60, 95, 180]) {
+    const made = await call('POST', '/alerts', { body: { ...wish, below } });
+    expect(made).toMatchObject({ status: 201, body: { below } });
+    await call('DELETE', `/alerts/${made.body.id}`);
+  }
 });
 
 test('bad bodies, tokens, addresses and methods are refused', async () => {

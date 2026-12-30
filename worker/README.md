@@ -22,6 +22,22 @@ site keeps its rough drive estimate.
 fixed addresses, so they keep up by themselves. Puente Libre's video is set by
 hand. Anything that can't be found goes to the trust's own page.
 
+## Shared links
+
+`ir.cualpuente.com/{bridge}/{lane}/{code}` (`src/share.js`) is what the Share
+button sends. It answers a very small page whose title and picture show that
+bridge's wait in the chat, and which sends people on to the site. The link is
+made and read in `assets/share.js`. Nothing is kept about who opens one.
+
+The pictures are drawn by `cards.mjs` just before each deploy, about 1,800 files
+and 60 MB in a minute or two, and are not in the repository. It needs two
+libraries, `fontkit` (our typeface to shapes) and `sharp` (shapes to JPEG),
+because the machine that deploys has no browser and no Inter Tight. They are
+used only there, never in the Worker. Files on the free plan: 20,000 at most.
+Serving them is free and doesn't count as requests.
+
+To try it here: `npm ci`, then `npx wrangler deploy --dry-run`.
+
 ## Alerts
 
 `src/alerts.js` keeps the alerts people set in the app and sends them through
@@ -50,5 +66,5 @@ the rate limit, not stored.
 | `GET /alerts` | this phone's alerts |
 | `DELETE /alerts/{id}` | removes one |
 
-All three need `Authorization: Bearer <push token>`. The limits (one alert; 15,
-30, 45 or 60 minutes; 12 hours) are in `FREE`. Plus will change `limitsFor`.
+All three need `Authorization: Bearer <push token>`. The limits (one alert; 5
+minutes to 3 hours in steps of 5; 12 hours) are in `FREE`. Plus will change `limitsFor`.

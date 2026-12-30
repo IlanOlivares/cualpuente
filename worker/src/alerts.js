@@ -21,7 +21,8 @@ const HOUR = 60 * MINUTE;
 const PER_RUN = 500; // five requests to the push service; any more wait for the next run
 const TOKEN = /^Expo(nent)?PushToken\[[\w-]{8,120}\]$/;
 
-const FREE = { alerts: 1, hours: 12, below: [15, 30, 45, 60] };
+// Any wait from 5 minutes to 3 hours, in steps of 5. Version 1.0 offers four of them.
+const FREE = { alerts: 1, hours: 12, below: { least: 5, most: 180, step: 5 } };
 // What a phone may hold. Plus (1.1) reads the phone's subscription here.
 const limitsFor = async () => FREE;
 
@@ -59,7 +60,8 @@ async function create(request, env, token, now) {
   if (a.lang !== 'es' && a.lang !== 'en') return refuse(400, 'lang');
   if (a.replace !== undefined && typeof a.replace !== 'string') return refuse(400, 'replace');
   const limits = await limitsFor(env, token);
-  if (!limits.below.includes(a.below)) return refuse(400, 'below');
+  const { least, most, step } = limits.below;
+  if (!Number.isInteger(a.below) || a.below < least || a.below > most || a.below % step) return refuse(400, 'below');
 
   const [latest, recent] = (await Promise.all([env.DATA.get('latest'), env.DATA.get('recent')])).map((v) => JSON.parse(v || 'null'));
   const wait = waitNow(latest, recent || [], a.bridge, a.mode, now);

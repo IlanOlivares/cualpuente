@@ -6,6 +6,7 @@ export * from '../../assets/strings.js';
 export * from '../../assets/derive.js';
 export * from '../../assets/sky.js';
 export * from '../../assets/logo-motion.js';
+export * from '../../assets/share.js';
 
 export type Lang = 'es' | 'en';
 export type Mode = 'car' | 'ready' | 'sentri' | 'walk';

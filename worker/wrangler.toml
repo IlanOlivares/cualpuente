@@ -3,6 +3,15 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# The pictures of shared links (cards.mjs), drawn before each deploy. Serving
+# them is free and does not count as requests; the free plan allows 20,000 files.
+[build]
+command = "npm run cards"
+watch_dir = "cards.mjs"
+
+[assets]
+directory = "./public"
+
 # Three timers, told apart in src/index.js: readings and alerts, drive times, the
 # usual day. Each run has its own limits (10 ms of work and 50 calls out on the
 # free plan), so a slow job cannot stop the alerts. The strings must match.

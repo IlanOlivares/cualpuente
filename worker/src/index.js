@@ -15,7 +15,8 @@
 //   /notices.json  CBP's notices with a Spanish translation
 //
 // It also keeps the app's alerts and sends them (alerts.js), and forwards
-// /camera/{bridge} to that bridge's live video (cameras.js).
+// /camera/{bridge} to that bridge's live video (cameras.js). At ir.cualpuente.com
+// it answers the links people share (share.js); their pictures are static files.
 //
 // Readings live in one KV namespace bound as DATA. See worker/README.md to deploy.
 
@@ -23,6 +24,8 @@ import { SOURCE, hasLane, normalize, historyLine, stamps } from '../../assets/no
 import { BRIDGES, ORIGINS } from '../../assets/logic.js';
 import { alertsApi, checkAlerts, checkReceipts } from './alerts.js';
 import { camera } from './cameras.js';
+import { share, toSite } from './share.js';
+import { SHARE_HOST } from '../../assets/share.js';
 
 const KEEP = 60;
 const TZ = 'America/Denver';
@@ -218,12 +221,15 @@ export default {
   },
 
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { pathname, hostname } = new URL(request.url);
     if (pathname === '/alerts' || pathname.startsWith('/alerts/')) return alertsApi(request, env);
     if (pathname.startsWith('/camera/')) return camera(pathname.slice(8));
     const key = FILES[pathname];
     const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' };
-    if (!key) return new Response('{"error":"not found"}', { status: 404, headers });
+    if (!key) {
+      return await share(pathname, env)
+        || (hostname === SHARE_HOST ? toSite(pathname) : new Response('{"error":"not found"}', { status: 404, headers }));
+    }
     const body = await env.DATA.get(key);
     return body ? new Response(body, { headers }) : new Response('{"error":"nothing yet"}', { status: 404, headers });
   },
