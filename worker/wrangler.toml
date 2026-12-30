@@ -3,6 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# The address of shared links. The only one this Worker has on cualpuente.com:
+# the site itself is on GitHub Pages.
+routes = [{ pattern = "ir.cualpuente.com", custom_domain = true }]
+
 # The pictures of shared links (cards.mjs), drawn before each deploy. Serving
 # them is free and does not count as requests; the free plan allows 20,000 files.
 [build]
