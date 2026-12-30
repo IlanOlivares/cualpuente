@@ -5,6 +5,7 @@ app or server. App changes reach phones with the next build or app update.
 
 ## 2026-12-29
 
+- **Site, app, server:** Stanton is SENTRI only going north, so its general and Ready lanes never count, even when CBP files its reading there by mistake. The app needs a new build for this.
 - **App:** Version 1.0 is on the App Store, in Mexico and the United States.
 - **Site:** On iPhone, Safari offers the app in its own banner, and a bridge's details say that alerts are in the app, with a link to it.
 - **Server:** Only our server can send the app's notifications now: Expo refuses any that don't carry its key.

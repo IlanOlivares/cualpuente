@@ -105,3 +105,16 @@ describe('the bridge someone keeps', () => {
     expect(verdict([ranked[3]], 'stanton')).toBeNull();
   });
 });
+
+test('Stanton is SENTRI only, even when CBP files its reading under the general lane', () => {
+  const ports = structuredClone(fixture);
+  const cars = ports.find((p) => p.port_number === '240204').passenger_vehicle_lanes;
+  Object.assign(cars.standard_lanes, { operational_status: 'delay', delay_minutes: '3', lanes_open: '3', update_time: 'At 2:00 pm MST' });
+  Object.assign(cars.NEXUS_SENTRI_lanes, { operational_status: 'Lanes Closed', delay_minutes: '', lanes_open: '', update_time: '' });
+  const now = normalize(ports, '2026-12-26T21:54:48.000Z');
+  expect(now.bridges.stanton.lanes).toMatchObject({ car: { state: 'na' }, ready: { state: 'na' }, sentri: { state: 'pending' } });
+  for (const mode of ['car', 'ready']) {
+    for (const origin of [null, ...ORIGINS]) expect(verdict(rank(now, mode, origin)).best.id).not.toBe('stanton');
+  }
+  expect(data.bridges.stanton.lanes.sentri.state).toBe('open'); // a normal reading is untouched
+});

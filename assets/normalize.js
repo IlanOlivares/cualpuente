@@ -57,6 +57,15 @@ function lane(raw, date, fetched, shut) {
   };
 }
 
+// Cars go north at Stanton with SENTRI only. CBP sometimes files its reading
+// under the general lane by mistake (29 Dec 2026), so no other car lane counts
+// there. Nor do we guess that the number was SENTRI's: that lane has no reading.
+const SENTRI_ONLY = ['stanton'];
+function sentriOnly(lanes) {
+  const misfiled = lanes.sentri.state !== 'open' && [lanes.car, lanes.ready].some((l) => l.state === 'open');
+  return { ...lanes, car: { state: 'na' }, ready: { state: 'na' }, sentri: misfiled ? { state: 'pending' } : lanes.sentri };
+}
+
 export function normalize(ports, fetched = new Date().toISOString()) {
   const bridges = {};
   for (const p of ports) {
@@ -65,18 +74,19 @@ export function normalize(ports, fetched = new Date().toISOString()) {
     const car = p.passenger_vehicle_lanes || {};
     const ped = p.pedestrian_lanes || {};
     const shut = /closed/i.test(p.port_status || '');
+    const lanes = {
+      car: lane(car.standard_lanes, p.date, fetched, shut),
+      ready: lane(car.ready_lanes, p.date, fetched, shut),
+      sentri: lane(car.NEXUS_SENTRI_lanes, p.date, fetched, shut),
+      walk: lane(ped.standard_lanes, p.date, fetched, shut),
+      walkReady: lane(ped.ready_lanes, p.date, fetched, shut),
+    };
     bridges[id] = {
       port: p.port_number,
       status: p.port_status || '',
       hours: p.hours || '',
       notice: String(p.construction_notice || '').replace(/\s+/g, ' ').trim(),
-      lanes: {
-        car: lane(car.standard_lanes, p.date, fetched, shut),
-        ready: lane(car.ready_lanes, p.date, fetched, shut),
-        sentri: lane(car.NEXUS_SENTRI_lanes, p.date, fetched, shut),
-        walk: lane(ped.standard_lanes, p.date, fetched, shut),
-        walkReady: lane(ped.ready_lanes, p.date, fetched, shut),
-      },
+      lanes: SENTRI_ONLY.includes(id) ? sentriOnly(lanes) : lanes,
     };
   }
   return { fetched, source: SOURCE, bridges };
