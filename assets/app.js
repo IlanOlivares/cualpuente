@@ -3,6 +3,7 @@ import { SOURCE, normalize, onlyRealLanes } from './normalize.js';
 import * as words from './strings.js';
 import * as derive from './derive.js';
 import { skyAt } from './sky.js';
+import { shareLink } from './share.js';
 
 const { T, hourLabel } = words;
 const { CAMERAS, OLD_AFTER_MIN, chartShape, easesAt, hasGaps, hold } = derive;
@@ -20,7 +21,6 @@ const DRIVE_URL = WORKER ? `${WORKER}/drive.json` : '';
 const TYPICAL_URL = WORKER ? `${WORKER}/typical.json` : '';
 const NOTICES_URL = WORKER ? `${WORKER}/notices.json` : '';
 const SAMPLE_URL = '/data/sample.json';
-const SITE_URL = 'https://cualpuente.com/';
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -40,15 +40,20 @@ if (leaving) {
   location.replace(HOME[saved.lang] + location.search);
 }
 
+// A shared link brings its lane, for someone who has never picked one. It opens
+// on the answer; the questions wait for a visit without a link.
+const SHARED = MODES.includes(params.get('lane')) ? params.get('lane') : null;
+
 const state = {
   // Each language has its own address: / is Spanish, /en/ is English.
   lang: ['es', 'en'].includes(params.get('lang')) ? params.get('lang') : PAGE_LANG,
-  mode: MODES.includes(params.get('mode')) ? params.get('mode') : MODES.includes(saved.mode) ? saved.mode : 'car',
+  mode: [params.get('mode'), saved.asked && saved.mode, SHARED, saved.mode].find((m) => MODES.includes(m)) || 'car',
   origin: params.has('from') ? params.get('from') : saved.origin || null,
   // First visit: ask how they cross, then where from. Later: null, or the one
   // question being changed.
-  ask: (saved.asked || params.has('mode')) ? null : 'mode',
-  onboarding: !(saved.asked || params.has('mode')),
+  ask: (saved.asked || params.has('mode') || SHARED) ? null : 'mode',
+  onboarding: !(saved.asked || params.has('mode') || SHARED),
+  asked: Boolean(saved.asked || params.has('mode')),
   bridge: BRIDGES.some((b) => b.id === saved.bridge) ? saved.bridge : null, // the one they keep, if any
   selected: null, // the bridge whose details show below; the best one unless tapped
   geo: null,
@@ -64,7 +69,7 @@ const state = {
 function save() {
   try {
     localStorage.setItem('cp:prefs', JSON.stringify({
-      lang: state.lang, mode: state.mode, origin: state.origin, asked: !state.onboarding,
+      lang: state.lang, mode: state.mode, origin: state.origin, asked: state.asked,
       bridge: state.bridge || undefined,
     }));
   } catch { /* private mode: nothing to remember */ }
@@ -334,7 +339,7 @@ function drawChart(id) {
 function finishQuestion() {
   go(() => {
     if (state.onboarding && state.ask === 'mode') { state.ask = 'origin'; }
-    else { state.ask = null; state.onboarding = false; }
+    else { state.ask = null; state.onboarding = false; state.asked = true; }
     state.selected = null;
     save();
     render();
@@ -570,6 +575,7 @@ function paint() {
   $('foot-source').textContent = t.source;
 
   state.answer = v ? {
+    id: v.best.id,
     name: bridgeById[v.best.id].name[state.lang],
     wait: v.best.min <= 2 ? t.noLine.toLowerCase() : `${dur(v.best.min)} ${t.line(t.lane[state.mode])}`,
     lane: [v.best.min <= 2 ? t.lane[state.mode] : '', v.best.held ? `(${clock(v.best.at)})` : ''].filter(Boolean).join(' '),
@@ -601,12 +607,13 @@ $('share').addEventListener('click', async () => {
   if (!state.answer) return;
   const t = T[state.lang];
   const text = t.shareText(state.answer.name, state.answer.wait, state.answer.lane).replace(/\s+\./, '.');
+  const url = shareLink(state.answer.id, state.mode, state.lang);
   if (navigator.share) {
-    try { await navigator.share({ title: 'cuálpuente', text, url: SITE_URL }); } catch { /* closed the sheet */ }
+    try { await navigator.share({ title: 'cuálpuente', text, url }); } catch { /* closed the sheet */ }
     return;
   }
   try {
-    await navigator.clipboard.writeText(`${text} ${SITE_URL}`);
+    await navigator.clipboard.writeText(`${text} ${url}`);
     state.message = t.copied;
     render();
     setTimeout(() => { state.message = ''; render(); }, 4000);

@@ -38,7 +38,7 @@ ALL FIVE BRIDGES
 Paso del Norte (Santa Fe), Stanton, Bridge of the Americas (BOTA), Zaragoza and Santa Teresa. For each one, see how the line has moved today, the lanes open, the toll, the hours and any CBP notices.
 
 TELL ME WHEN IT DROPS
-Pick a bridge and a time: 15, 30 or 45 minutes, or 1 hour. We'll send you a notification when the line drops.
+Pick a bridge and a time, from 5 minutes to 3 hours. We'll send you a notification when the line drops.
 
 ON YOUR HOME AND LOCK SCREEN
 Widgets show the best bridge without opening anything. Each one can have its own lane and area.
@@ -86,7 +86,7 @@ ALL FIVE BRIDGES
 Paso del Norte (Santa Fe), Stanton, Bridge of the Americas (BOTA), Zaragoza and Santa Teresa. For each one, see how the line has moved today, the lanes open, the toll, the hours and any CBP notices.
 
 TELL ME WHEN IT DROPS
-Pick a bridge and a time: 15, 30 or 45 minutes, or 1 hour. We'll send you a notification when the line drops.
+Pick a bridge and a time, from 5 minutes to 3 hours. We'll send you a notification when the line drops.
 
 ON YOUR HOME SCREEN
 Widgets show the best bridge without opening anything.

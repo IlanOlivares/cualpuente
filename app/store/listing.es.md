@@ -38,7 +38,7 @@ LOS CINCO PUENTES
 Santa Fe (Paso del Norte), Stanton, Libre (Córdova-Américas), Zaragoza y Santa Teresa. En cada uno ves cómo va la fila hoy, los carriles abiertos, el peaje, el horario y los avisos de CBP.
 
 AVÍSAME CUANDO BAJE
-Elige un puente y un tiempo: 15, 30, 45 minutos o 1 hora. Te mandamos una notificación cuando la fila baje.
+Elige un puente y un tiempo, de 5 minutos a 3 horas. Te mandamos una notificación cuando la fila baje.
 
 EN TU PANTALLA DE INICIO Y DE BLOQUEO
 Los widgets te muestran el mejor puente sin abrir nada. Cada uno puede tener su propio carril y zona.
@@ -86,7 +86,7 @@ LOS CINCO PUENTES
 Santa Fe (Paso del Norte), Stanton, Libre (Córdova-Américas), Zaragoza y Santa Teresa. En cada uno ves cómo va la fila hoy, los carriles abiertos, el peaje, el horario y los avisos de CBP.
 
 AVÍSAME CUANDO BAJE
-Elige un puente y un tiempo: 15, 30, 45 minutos o 1 hora. Te mandamos una notificación cuando la fila baje.
+Elige un puente y un tiempo, de 5 minutos a 3 horas. Te mandamos una notificación cuando la fila baje.
 
 EN TU PANTALLA DE INICIO
 Los widgets te muestran el mejor puente sin abrir nada.

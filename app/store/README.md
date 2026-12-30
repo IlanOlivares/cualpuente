@@ -7,6 +7,7 @@
 | [answers.md](answers.md) | Privacy, data safety, age and other store questions |
 | [review-notes.md](review-notes.md) | What to tell the people who review the app |
 | [release-1.0.1.md](release-1.0.1.md) | What's New, and the request for a fast review, for 1.0.1 |
+| [release-1.0.2.md](release-1.0.2.md) | What's New for 1.0.2 |
 | `scripts/build-legal.mjs` | The privacy policy and terms of use, which it writes for the site |
 
 ## Before submitting

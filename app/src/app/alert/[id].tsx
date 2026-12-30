@@ -6,6 +6,7 @@ import { Option } from '../../components/Ask';
 import { Arrive } from '../../components/Motion';
 import { Page } from '../../components/Page';
 import { Pill } from '../../components/Pill';
+import { TimePicker } from '../../components/TimePicker';
 import { Words } from '../../components/Words';
 import { THRESHOLDS, useAlert } from '../../data/alerts';
 import { permission, type Permission } from '../../data/push';
@@ -18,7 +19,7 @@ export default function SetAlert() {
   return <LaneView mode={lane}><Choose id={id} /></LaneView>;
 }
 
-// "Tell me when it drops below": four choices, and what to expect.
+// "Tell me when it drops below": four choices, any other time, and what to expect.
 function Choose({ id }: { id: string }) {
   const { t, lang, mode, ranked } = useStore();
   const { alert, set } = useAlert();
@@ -26,6 +27,7 @@ function Choose({ id }: { id: string }) {
   const [allowed, setAllowed] = useState<Permission | null>(null);
   const [problem, setProblem] = useState<'denied' | 'failed' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [other, setOther] = useState<number | null>(null); // the time in the phone's picker, once opened
 
   // Also on the way back from the phone's settings.
   useEffect(() => {
@@ -56,6 +58,7 @@ function Choose({ id }: { id: string }) {
     else if (alert) confirm(below, alert);
     else choose(below);
   };
+  const custom = alert?.bridge === id && alert.mode === mode && !THRESHOLDS.includes(alert.below) ? alert.below : null;
   const off = problem === 'denied' || allowed === 'off';
 
   return (
@@ -68,9 +71,18 @@ function Choose({ id }: { id: string }) {
       <View style={{ marginTop: 28 }}>
         {THRESHOLDS.map((below, i) => (
           <Arrive key={below} order={i + 1}>
-            <Option title={dur(below, lang)} chosen={same(below)} disabled={busy} last={i === THRESHOLDS.length - 1} onPress={() => pick(below)} />
+            <Option title={dur(below, lang)} chosen={same(below)} disabled={busy} onPress={() => pick(below)} />
           </Arrive>
         ))}
+        <Arrive order={THRESHOLDS.length + 1}>
+          <Option title={custom ? `${t.alertOther} (${dur(custom, lang)})` : t.alertOther} chosen={custom !== null} disabled={busy} last stays={other !== null} onPress={() => setOther(other === null ? custom ?? 20 : null)} />
+          {other !== null ? (
+            <View style={{ marginTop: 16, gap: 16 }}>
+              <TimePicker value={other} onChange={setOther} />
+              <Pill main text={t.alertSet(dur(other, lang))} disabled={busy} onPress={() => pick(other)} />
+            </View>
+          ) : null}
+        </Arrive>
       </View>
       <View accessibilityLiveRegion="polite" style={{ marginTop: 24, gap: 12 }}>
         {problem === 'failed' ? <Words size={15} weight={600}>{t.alertFail}</Words> : null}

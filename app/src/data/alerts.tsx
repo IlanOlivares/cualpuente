@@ -10,6 +10,8 @@ import { askPermission, pushToken } from './push';
 import { read, write } from './storage';
 
 export const THRESHOLDS = [15, 30, 45, 60];
+// Any other time, from 5 minutes to 3 hours: what the server accepts.
+export const TIMES = Array.from({ length: 36 }, (_, i) => (i + 1) * 5);
 
 export type Wish = { bridge: string; mode: Mode; below: number; lang: Lang };
 export type Alert = Omit<Wish, 'lang'> & { id: string; already: boolean; expires: string };
