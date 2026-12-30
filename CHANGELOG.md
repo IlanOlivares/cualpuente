@@ -3,6 +3,10 @@
 One plain line per finished change, newest first, with what it affects: site,
 app or server. App changes reach phones with the next build or app update.
 
+## 2026-12-29
+
+- **Server:** Only our server can send the app's notifications now: Expo refuses any that don't carry its key.
+
 ## 2026-12-28
 
 - **Site, app:** The logo opens with its animation: five lines move up and the lit dot reaches the front. Once per visit on the site, and once per start in the app, never when a notification or widget opens it, or with reduced motion on.
