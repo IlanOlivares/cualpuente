@@ -5,6 +5,7 @@ app or server. App changes reach phones with the next build or app update.
 
 ## 2026-12-30
 
+- **App:** Version 1.0.1 is on the App Store, with the Stanton fix.
 - **App (1.0.2):** "Another time" sets the alert for any wait from 5 minutes to 3 hours, with the phone's own picker.
 - **Site, app (1.0.2):** Share sends a link whose preview shows that bridge and its wait. Someone new lands on the answer for the shared lane; someone who picked a lane keeps theirs.
 - **Server:** The free alert can be for any wait from 5 minutes to 3 hours, in steps of 5. The four of version 1.0 keep working.
