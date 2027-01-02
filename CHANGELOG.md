@@ -3,6 +3,10 @@
 One plain line per finished change, newest first, with what it affects: site,
 app or server. App changes reach phones with the next build or app update.
 
+## 2027-01-02
+
+- **Brand files:** The PDF in `brand/` is now titled Brand Guidelines, like every other brand's. Same rules, same address. Nothing changes on the site or app.
+
 ## 2026-12-30
 
 - **App:** Version 1.0.1 is on the App Store, with the Stanton fix.
